@@ -29,12 +29,22 @@
   .note.off button { background:var(--maroon); color:#fff; border-color:var(--maroon); }
   .foot { margin-top:22px; font:12px Arial, sans-serif; color:#666; text-align:center; border-top:1px solid #ccc; padding-top:8px; }
   .msg { text-align:center; padding:40px; font:17px Arial, sans-serif; color:#6b5d60; }
+  /* one-page layout: used for printing and while measuring */
+  .fit .sheet, .fit.sheet { width:7.3in; max-width:none; margin:0 auto; padding:0; box-shadow:none; font-size:var(--fs,15px); }
+  .fit h1 { font-size:1.9em; } .fit .sub { font-size:.8em; margin:2px 0 8px; }
+  .fit h2 { font-size:1em; padding:3px 10px; margin:10px 0 4px; }
+  .fit .grp { columns:2; column-gap:22px; }
+  .fit .row { padding:4px 2px; }
+  .fit .nm { font-size:1.15em; } .fit .nm:before { font-size:.8em; }
+  .fit .by { font-size:.72em; margin-left:1.3em; }
+  .fit .note { font-size:.85em; margin-left:1.3em; }
+  .fit .foot { font-size:.7em; margin-top:10px; padding-top:5px; }
+  .fit .note button { display:none; } .fit .note.off { display:none; }
   @media print {
-    @page { size:letter; margin:0.5in 0.6in; }
+    @page { size:letter; margin:0.45in 0.6in; }
     body { background:#fff; }
     .bar, .tip, .note button { display:none !important; }
     .note.off { display:none; }
-    .sheet { box-shadow:none; margin:0; padding:0; max-width:none; }
   }
 </style>
 </head>
@@ -67,7 +77,7 @@
     ORDER.concat(items.map(function (x) { return x.list; })).filter(function (l, i, a) { return a.indexOf(l) === i; }).forEach(function (list) {
       var g = items.filter(function (x) { return x.list === list; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
       if (!g.length) return;
-      h += '<h2>' + esc(list) + ' (' + g.length + ')</h2>';
+      h += '<h2>' + esc(list) + ' (' + g.length + ')</h2><div class="grp">';
       g.forEach(function (it) {
         h += '<div class="row"><div class="nm">' + esc(clean(it.display)) + '</div>';
         if (it.by) h += '<div class="by">Submitted by ' + esc(it.by) + '</div>';
@@ -77,6 +87,7 @@
         }
         h += '</div>';
       });
+      h += '</div>';
     });
     h += '<div class="foot">Please keep these in your prayers.</div>';
     document.getElementById('sheet').innerHTML = h;
@@ -88,7 +99,16 @@
     n.classList.toggle('off', off); b.textContent = off ? 'Hidden' : 'Hide';
     hidden[k] = off; try { localStorage.setItem('hiddenNotes', JSON.stringify(hidden)); } catch (e) {}
   });
-  document.getElementById('print').onclick = function () { window.print(); };
+  function fit() {
+    var sh = document.getElementById('sheet'), PAGE = 10.1 * 96, fs = 15;
+    document.body.classList.add('fit');
+    sh.style.setProperty('--fs', fs + 'px');
+    while (sh.scrollHeight > PAGE && fs > 8) { fs -= 0.5; sh.style.setProperty('--fs', fs + 'px'); }
+  }
+  function unfit() { document.body.classList.remove('fit'); }
+  window.addEventListener('beforeprint', fit);
+  window.addEventListener('afterprint', unfit);
+  document.getElementById('print').onclick = function () { fit(); setTimeout(function () { window.print(); }, 50); };
 
   var cb = 'cb' + Date.now(), s = document.createElement('script');
   window[cb] = function (d) {
