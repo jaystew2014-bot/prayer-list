@@ -125,23 +125,53 @@
       });
   }
 
-  var labels = { approve: 'Approved ✓ It will show on the screens.', ignore: 'Ignored. Moved to the Ignored tab.', keep: 'Kept on until you uncheck it.', unkeep: 'Back to the normal 30 days.', off: 'Taken off the screen. It is back in Waiting.' };
+  var labels = { approve: 'Approved ✓ It will show on the screens.', ignore: 'Ignored ✓ Moved to the Ignored tab.', keep: 'Kept on ✓ until you uncheck it.', unkeep: 'Back to the normal 30 days.', off: 'Taken off the screen. It is back in Waiting.' };
+  var queue = [], running = false;
+  function runQueue() {
+    if (running || !queue.length) return;
+    running = true; busy = true;
+    var job = queue.shift();
+    call({ action: 'act', act: job.act, row: job.row, name: job.name },
+      function (d) {
+        running = false;
+        if (!queue.length) { busy = false; data = d; render(); }
+        else { remap(d); }
+        toast(labels[job.act]); runQueue();
+      },
+      function (e) { running = false; queue = []; busy = false; toast(e); load(true); });
+  }
+  // after a row is deleted (Ignore), later rows move up; fix queued row numbers from fresh data
+  function remap(d) {
+    var all = d.waiting.concat(d.onscreen);
+    queue.forEach(function (j) {
+      var m = all.filter(function (x) { return x.raw === j.name && x.list === j.list; })[0];
+      if (m) j.row = m.row;
+    });
+  }
   $('view').addEventListener('click', function (ev) {
-    var b = ev.target.closest('button[data-act]'); if (!b || busy) return;
-    var card = b.closest('.card'), act = b.getAttribute('data-act');
-    if (act === 'off' && !confirm('Take this name off the screen?')) return;
-    busy = true;
-    card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
-    if (act === 'approve' || act === 'ignore' || act === 'off') card.classList.add('gone');
-    call({ action: 'act', act: act, row: card.getAttribute('data-row') },
-      function (d) { busy = false; data = d; render(); toast(labels[act]); },
-      function (e) { busy = false; toast(e); load(true); });
+    var b = ev.target.closest('button[data-act]'); if (!b) return;
+    var card = b.closest('.card'), act = b.getAttribute('data-act'), row = Number(card.getAttribute('data-row'));
+    var arr = tab === 'wait' ? data.waiting : data.onscreen;
+    var item = arr.filter(function (x) { return x.row === row; })[0]; if (!item) return;
+    if (act === 'off' && !confirm('Take ' + item.display + ' off the screen?')) return;
+    queue.push({ act: act, row: row, name: item.raw, list: item.list });
+    if (act === 'approve' || act === 'ignore' || act === 'off') {
+      card.classList.add('gone');
+      arr.splice(arr.indexOf(item), 1);
+      setTimeout(render, 250);
+      toast(act === 'approve' ? 'Approving…' : act === 'ignore' ? 'Ignoring…' : 'Taking off…');
+    } else {
+      item.keep = act === 'keep';
+      item.until = item.keep ? 'Permanent' : item.until;
+      render(); toast('Saving…');
+    }
+    runQueue();
   });
 
   $('tWait').onclick = function () { tab = 'wait'; render(); };
   $('tOn').onclick = function () { tab = 'on'; render(); };
   $('refresh').onclick = function () { load(); };
-  document.addEventListener('visibilitychange', function () { if (!document.hidden && PIN && !busy) load(true); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && PIN && !busy && !queue.length) load(true); });
 
   function showLock() { $('view').innerHTML = ''; $('lock').style.display = 'block'; }
   $('unlock').onclick = function () {
