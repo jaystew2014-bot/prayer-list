@@ -80,6 +80,10 @@
     "If you don't use a smartphone, that's fine. You can still hand a name to me or to one of the ushers, and I'll make sure it gets added.",
     "Thank you for lifting one another up in prayer."
   ];
+  function annHtml() {
+    return '<div class="ann row"><button class="del" title="Remove">✕</button><div class="lbl" contenteditable="true">Announcement · Please read</div><div contenteditable="true">' +
+      ANN.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></div>';
+  }
   var ORDER = ['Bereaved Families', 'Sick & Shut-In', 'Prayer List'];
   var PRIVATE = /\b(private|confidential|don'?t (share|read|announce)|do not (share|read|announce)|pastor only|not (to be )?(shared|read))\b/i;
   var TITLE = /^(sis|sister|bro|brother|min|minister|dea|deacon|deaconess|mother|elder|supt|superintendent|pastor|evangelist|missionary|mr|mrs|ms|dr|rev|reverend|bishop|the|family|of)\.?\s+/i;
@@ -95,10 +99,7 @@
     var today = new Date(), sun = new Date(today); sun.setDate(today.getDate() + ((7 - today.getDay()) % 7));
     var h = '<h1 contenteditable="true">Sick &amp; Prayer List</h1><div class="sub" contenteditable="true">Whitehouse Church of God in Christ · ' +
       sun.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '</div>';
-    if (today <= ANN_UNTIL) {
-      h += '<div class="ann row"><button class="del" title="Remove">✕</button><div class="lbl" contenteditable="true">Announcement · Please read</div><div contenteditable="true">' +
-        ANN.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></div>';
-    }
+    if (today <= ANN_UNTIL) h += annHtml();
     ORDER.concat(items.map(function (x) { return x.list; })).filter(function (l, i, a) { return a.indexOf(l) === i; }).forEach(function (list) {
       var g = items.filter(function (x) { return x.list === list; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
       if (!g.length) return;
@@ -124,7 +125,7 @@
   document.getElementById('sheet').addEventListener('input', save);
   document.getElementById('sheet').addEventListener('click', function (ev) {
     var del = ev.target.closest('.del');
-    if (del) { var r = del.closest('.row'); if (confirm('Remove ' + (r.querySelector('.nm') ? '"' + r.querySelector('.nm').textContent.trim() + '"' : 'the announcement') + ' from this printout?')) { r.remove(); save(); } return; }
+    if (del) { var r = del.closest('.row'); if (confirm('Remove ' + (r.querySelector('.nm') ? '"' + r.querySelector('.nm').textContent.trim() + '"' : 'the announcement') + ' from this printout?')) { if (r.classList.contains('ann')) { try { localStorage.setItem('annRemoved:' + sundayStr(), '1'); } catch (e) {} } r.remove(); save(); } return; }
     var add = ev.target.closest('.add');
     if (add) {
       var row = document.createElement('div'); row.className = 'row';
@@ -156,7 +157,12 @@
   window[cb] = function (d) {
     if (d && d.error) { document.getElementById('sheet').innerHTML = '<div class="msg">' + esc(d.error) + '<br><br>Open the Approve app first so it knows the code.</div>'; return; }
     var saved = null; try { saved = localStorage.getItem(SAVE); } catch (e) {}
-    if (saved) { document.getElementById('sheet').innerHTML = saved; document.getElementById('edited').style.display = 'block'; }
+    if (saved) {
+      var sh = document.getElementById('sheet'); sh.innerHTML = saved; document.getElementById('edited').style.display = 'block';
+      if (!sh.querySelector('.ann') && !localStorage.getItem('annRemoved:' + sundayStr()) && new Date() <= ANN_UNTIL) {
+        var sub = sh.querySelector('.sub'); if (sub) sub.insertAdjacentHTML('afterend', annHtml());
+      }
+    }
     else draw(d.onscreen || []);
   };
   s.src = EXEC + '?callback=' + cb + '&action=phone&pin=' + encodeURIComponent(PIN) + '&t=' + Date.now();
