@@ -35,6 +35,11 @@
   .edited { font:13px Arial,sans-serif; text-align:center; color:#7a5b2a; padding:6px 14px 0; display:none; }
   .edited button { font:700 13px Arial,sans-serif; border:0; background:none; color:#8a1c1c; text-decoration:underline; }
   .fit .del, .fit .add { display:none !important; } .fit .row { padding-right:2px; }
+  .ann { border:2px solid var(--maroon); border-radius:8px; padding:10px 14px 12px; margin:6px 0 12px; position:relative; break-inside:avoid; }
+  .ann .lbl { font:bold 13px Arial,sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--maroon); margin-bottom:4px; }
+  .ann p { font-size:16px; line-height:1.45; margin-top:6px; }
+  .ann .del { top:6px; }
+  .fit .ann { padding:6px 10px 8px; margin:4px 0 8px; } .fit .ann .lbl { font-size:.7em; } .fit .ann p { font-size:.86em; margin-top:3px; line-height:1.35; }
   .foot { margin-top:22px; font:12px Arial, sans-serif; color:#666; text-align:center; border-top:1px solid #ccc; padding-top:8px; }
   .msg { text-align:center; padding:40px; font:17px Arial, sans-serif; color:#6b5d60; }
   /* one-page layout: used for printing and while measuring */
@@ -69,6 +74,12 @@
   try { if (PIN) localStorage.setItem('approvePin', PIN); else PIN = localStorage.getItem('approvePin') || localStorage.getItem('readerPin') || ''; } catch (e) {}
   var hidden = {};
   try { hidden = JSON.parse(localStorage.getItem('hiddenNotes') || '{}'); } catch (e) {}
+  var ANN_UNTIL = new Date(2026, 11, 20, 23, 59, 59);
+  var ANN = [
+    "Church family, at Pastor's request, the names on our Sick & Shut-In and Prayer List will now scroll on the screens before service and during sick and prayer. To add a name, scan the QR code in the foyer. You can also find the link on our church website, our app, and our Facebook page. Once approved, names show on the screens for 30 days. Please share names only, with no medical details.",
+    "If you don't use a smartphone, that's fine. You can still hand a name to me or to one of the ushers, and I'll make sure it gets added.",
+    "Thank you for lifting one another up in prayer."
+  ];
   var ORDER = ['Bereaved Families', 'Sick & Shut-In', 'Prayer List'];
   var PRIVATE = /\b(private|confidential|don'?t (share|read|announce)|do not (share|read|announce)|pastor only|not (to be )?(shared|read))\b/i;
   var TITLE = /^(sis|sister|bro|brother|min|minister|dea|deacon|deaconess|mother|elder|supt|superintendent|pastor|evangelist|missionary|mr|mrs|ms|dr|rev|reverend|bishop|the|family|of)\.?\s+/i;
@@ -84,6 +95,10 @@
     var today = new Date(), sun = new Date(today); sun.setDate(today.getDate() + ((7 - today.getDay()) % 7));
     var h = '<h1 contenteditable="true">Sick &amp; Prayer List</h1><div class="sub" contenteditable="true">Whitehouse Church of God in Christ · ' +
       sun.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '</div>';
+    if (today <= ANN_UNTIL) {
+      h += '<div class="ann row"><button class="del" title="Remove">✕</button><div class="lbl" contenteditable="true">Announcement · Please read</div><div contenteditable="true">' +
+        ANN.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') + '</div></div>';
+    }
     ORDER.concat(items.map(function (x) { return x.list; })).filter(function (l, i, a) { return a.indexOf(l) === i; }).forEach(function (list) {
       var g = items.filter(function (x) { return x.list === list; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
       if (!g.length) return;
@@ -109,7 +124,7 @@
   document.getElementById('sheet').addEventListener('input', save);
   document.getElementById('sheet').addEventListener('click', function (ev) {
     var del = ev.target.closest('.del');
-    if (del) { var r = del.closest('.row'); if (confirm('Remove "' + r.querySelector('.nm').textContent.trim() + '" from this printout?')) { r.remove(); save(); } return; }
+    if (del) { var r = del.closest('.row'); if (confirm('Remove ' + (r.querySelector('.nm') ? '"' + r.querySelector('.nm').textContent.trim() + '"' : 'the announcement') + ' from this printout?')) { r.remove(); save(); } return; }
     var add = ev.target.closest('.add');
     if (add) {
       var row = document.createElement('div'); row.className = 'row';
