@@ -45,6 +45,20 @@
   .card.isdup { border:2px solid #efb1b1; }
   .dupbtn { background:#8a1c1c !important; color:#fff !important; }
   #dupAll { width:100%; font:700 17px 'Montserrat',sans-serif; padding:14px; border-radius:12px; border:0; background:#8a1c1c; color:#fff; margin-bottom:12px; }
+  .addbox { background:#fff; border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .addbox h3 { font-size:16px; color:var(--maroon); margin:4px 0 8px; }
+  .lists { display:flex; flex-direction:column; gap:8px; }
+  .lists button { font:600 17px 'Montserrat',sans-serif; padding:13px; border-radius:12px; border:2px solid #d8cbbb; background:#fff; color:var(--ink); text-align:left; }
+  .lists button.on { border-color:var(--maroon); background:var(--maroon); color:#fff; }
+  .lists button.on::after { content:' ✓'; }
+  #names { width:100%; min-height:130px; font:500 18px 'Montserrat',sans-serif; padding:12px; border-radius:12px; border:2px solid #d8cbbb; line-height:1.5; }
+  #names:focus { outline:none; border-color:var(--maroon); }
+  .hint { font-size:14px; color:#6b5d60; margin-top:6px; }
+  #famRow { display:flex; gap:8px; margin-top:4px; flex-wrap:wrap; }
+  #famRow button { flex:1; font:600 14px 'Montserrat',sans-serif; padding:10px 6px; border-radius:10px; border:2px solid #d8cbbb; background:#fff; }
+  #famRow button.on { border-color:var(--maroon); background:#f6e9eb; color:var(--maroon); }
+  #addGo { width:100%; margin-top:16px; font:700 19px 'Montserrat',sans-serif; padding:16px; border-radius:14px; border:0; background:var(--green); color:#fff; }
+  #addGo:disabled { opacity:.5; }
   .empty { text-align:center; color:#6b5d60; padding:50px 20px; font-size:18px; }
   .empty b { display:block; font-size:44px; margin-bottom:6px; }
   #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2b2124; color:#fff; padding:12px 18px; border-radius:12px; font-size:16px; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center; z-index:9; }
@@ -61,6 +75,7 @@
   <div class="tabs">
     <button id="tWait" class="on">Waiting<span class="count" id="cWait">0</span></button>
     <button id="tOn">On Screen<span class="count" id="cOn">0</span></button>
+    <button id="tAdd">+ Add</button>
   </div>
 </header>
 <main>
@@ -119,6 +134,8 @@
     $('cOn').textContent = data.onscreen.length;
     $('tWait').className = tab === 'wait' ? 'on' : '';
     $('tOn').className = tab === 'on' ? 'on' : '';
+    $('tAdd').className = tab === 'add' ? 'on' : '';
+    if (tab === 'add') { if (!$('addGo')) renderAdd(); return; }
     var items = tab === 'wait' ? data.waiting : data.onscreen, h = '';
     if (!items.length) {
       h = tab === 'wait' ? '<div class="empty"><b>✓</b>All caught up. Nothing waiting.</div>'
@@ -209,6 +226,43 @@
 
   $('tWait').onclick = function () { tab = 'wait'; render(); };
   $('tOn').onclick = function () { tab = 'on'; render(); };
+  $('tAdd').onclick = function () { tab = 'add'; render(); };
+
+  var addList = '', addFam = 'Just the name';
+  function renderAdd() {
+    $('view').innerHTML = '<div class="addbox">' +
+      '<h3>1. Which list?</h3><div class="lists">' +
+      ['Sick & Shut-In', 'Prayer List', 'Bereaved Families'].map(function (l) { return '<button data-l="' + esc(l) + '"' + (l === addList ? ' class="on"' : '') + '>' + esc(l) + '</button>'; }).join('') +
+      '</div><h3 style="margin-top:16px">2. Names</h3><textarea id="names" placeholder="Sis. Mary Johnson&#10;Bro. James Smith"></textarea>' +
+      '<div class="hint">One name per line. Include the title (Sis., Bro., Min., Mother…).</div>' +
+      '<h3 style="margin-top:14px">3. Show as</h3><div id="famRow">' +
+      [['Just the name', 'Name only'], ['Name and Family', '… and Family'], ['The Family of', 'The Family of …']].map(function (f) { return '<button data-f="' + f[0] + '"' + (f[0] === addFam ? ' class="on"' : '') + '>' + f[1] + '</button>'; }).join('') +
+      '</div><button id="addGo">Add to the Screens</button>' +
+      '<div class="hint" style="text-align:center;margin-top:10px">Names you add here are approved right away.</div></div>';
+    $('view').querySelectorAll('.lists button').forEach(function (b) { b.onclick = function () { addList = b.getAttribute('data-l'); renderAddKeep(); }; });
+    $('view').querySelectorAll('#famRow button').forEach(function (b) { b.onclick = function () { addFam = b.getAttribute('data-f'); renderAddKeep(); }; });
+    $('addGo').onclick = addNames;
+  }
+  function renderAddKeep() { var t = $('names').value; renderAdd(); $('names').value = t; }
+  function addNames() {
+    var names = $('names').value.split(/\n+/).map(function (x) { return x.replace(/\s+/g, ' ').trim(); }).filter(Boolean);
+    if (!addList) { toast('Pick a list first.'); return; }
+    if (!names.length) { toast('Type at least one name.'); return; }
+    var go = $('addGo'); go.disabled = true; var added = [], failed = [];
+    (function next(i) {
+      if (i >= names.length) {
+        go.disabled = false;
+        if (failed.length) { $('names').value = failed.join('\n'); toast('Added ' + added.length + '. Could not add: ' + failed.join(', ')); }
+        else { $('names').value = ''; toast('Added ' + added.length + ' to ' + addList + ' ✓'); }
+        go.textContent = 'Add to the Screens'; load(true); return;
+      }
+      go.textContent = 'Adding ' + (i + 1) + ' of ' + names.length + '…';
+      var fam = addFam === 'The Family of' ? 'The Family of (name)' : addFam;
+      call({ action: 'add', list: addList, name: names[i], title: '', family: fam },
+        function () { added.push(names[i]); next(i + 1); },
+        function () { failed.push(names[i]); next(i + 1); });
+    })(0);
+  }
   $('refresh').onclick = function () { load(); };
   document.addEventListener('visibilitychange', function () { if (!document.hidden && PIN && !busy && !queue.length) load(true); });
 
