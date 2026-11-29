@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Welcome | Whitehouse COGIC</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --maroon:#5a0d1b; --deep:#2a0610; --gold:#d9b25a; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:var(--deep); color:#fff; font-family:'Montserrat', Arial, sans-serif;
+    -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+  /* HOME */
+  #home { position:absolute; inset:0; display:flex; flex-direction:column; padding:3vh 3vw 2.5vh;
+    background:radial-gradient(ellipse 80% 60% at 50% 0%, rgba(122,20,36,.7), transparent 70%), linear-gradient(180deg,#3a0815,#1a040b); }
+  header { text-align:center; margin-bottom:2.2vh; }
+  .small { color:var(--gold); font-weight:600; letter-spacing:.35em; font-size:clamp(11px,1.6vh,16px); text-transform:uppercase; }
+  h1 { font-family:'Playfair Display', Georgia, serif; font-size:clamp(26px,4.6vh,48px); margin-top:.6vh; }
+  .times { margin-top:.8vh; color:rgba(255,255,255,.8); font-size:clamp(11px,1.6vh,16px); }
+  .times b { color:var(--gold); font-weight:600; }
+
+  .feature { display:block; position:relative; border-radius:18px; overflow:hidden; flex:0 0 auto; height:24vh;
+    border:3px solid var(--gold); box-shadow:0 8px 30px rgba(0,0,0,.45); margin-bottom:1.8vh; }
+  .feature img { width:100%; height:100%; object-fit:cover; display:block; }
+  .feature span { position:absolute; right:16px; bottom:12px; background:var(--gold); color:var(--deep); font-weight:700;
+    padding:10px 18px; border-radius:30px; font-size:clamp(13px,1.9vh,18px); letter-spacing:.05em; }
+
+  .grid { flex:1; display:grid; grid-template-columns:repeat(3, 1fr); grid-auto-rows:1fr; gap:1.6vh 1.6vw; min-height:0; }
+  .card { position:relative; border-radius:14px; overflow:hidden; border:1px solid rgba(217,178,90,.35);
+    box-shadow:0 6px 18px rgba(0,0,0,.4); background:#000; }
+  .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .card:active, .feature:active { transform:scale(.97); }
+  .card .tag { position:absolute; left:8px; top:8px; background:rgba(0,0,0,.55); color:var(--gold); font-size:11px;
+    font-weight:700; letter-spacing:.1em; padding:4px 8px; border-radius:6px; text-transform:uppercase; }
+  footer { text-align:center; margin-top:1.6vh; color:rgba(255,255,255,.55); font-size:clamp(10px,1.3vh,13px); }
+
+  /* VIEWER */
+  #viewer { position:absolute; inset:0; display:none; flex-direction:column; background:#fff; }
+  #bar { flex:0 0 auto; display:flex; align-items:center; gap:14px; padding:12px 16px; background:var(--maroon); }
+  #homeBtn { background:var(--gold); color:var(--deep); border:0; border-radius:30px; font:700 clamp(16px,2.2vh,22px) 'Montserrat',sans-serif;
+    padding:12px 26px; }
+  #title { font-weight:600; font-size:clamp(15px,2vh,20px); flex:1; }
+  #count { color:var(--gold); font-size:13px; font-weight:600; }
+  #frame { flex:1; width:100%; border:0; background:#fff; }
+
+  /* QR panel */
+  #qr { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:linear-gradient(180deg,#3a0815,#1a040b); padding:5vh 6vw; }
+  #qr img { width:min(55vw,42vh); background:#fff; padding:16px; border-radius:16px; margin:3vh 0; }
+  #qr h2 { font-family:'Playfair Display', serif; font-size:clamp(26px,4.4vh,44px); }
+  #qr p { color:rgba(255,255,255,.85); font-size:clamp(14px,2.1vh,20px); max-width:30em; line-height:1.4; }
+
+  /* Thank you */
+  #thanks { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; text-align:center;
+    background:linear-gradient(180deg,#3a0815,#1a040b); padding:6vw; }
+  #thanks h2 { font-family:'Playfair Display', serif; font-size:clamp(30px,6vh,60px); margin-bottom:2vh; }
+  #thanks p { font-size:clamp(16px,2.4vh,24px); color:rgba(255,255,255,.9); line-height:1.4; }
+  #thanks .v { color:var(--gold); font-style:italic; margin-top:3vh; font-size:clamp(14px,2vh,20px); }
+</style>
+</head>
+<body>
+
+<div id="home">
+  <header>
+    <div class="small">Welcome to</div>
+    <h1>Whitehouse Church of God in Christ</h1>
+    <div class="times"><b>Sunday School</b> 10:00am &nbsp;·&nbsp; <b>Worship</b> 11:15am &nbsp;·&nbsp; <b>Wednesday Bible Study</b> 6:30pm</div>
+  </header>
+
+  <a class="feature" data-go="prayer"><img src="prayer.jpg" alt="Prayer Requests"><span>Tap to add a name ›</span></a>
+
+  <div class="grid">
+    <a class="card" data-go="family"><img src="family.jpg" alt="Add My Family"></a>
+    <a class="card" data-go="connect"><img src="connect.jpg" alt="Connect With Us"></a>
+    <a class="card" data-go="events"><img src="events.jpg" alt="Upcoming Events"></a>
+    <a class="card" data-go="event"><img src="event.jpg" alt="Submit an Event or Clinic"></a>
+    <a class="card" data-go="give"><img src="give.jpg" alt="Online Giving"><span class="tag">Scan on your phone</span></a>
+    <a class="card" data-go="visit"><img src="visit.jpg" alt="Plan Your Visit"></a>
+    <a class="card" data-go="pastor"><img src="pastor.jpg" alt="Meet Our Pastor"></a>
+    <a class="card" data-go="about"><img src="about.jpg" alt="About Our Church"></a>
+    <a class="card" data-go="history"><img src="history.jpg" alt="Our History"></a>
+  </div>
+  <footer>18118 County Road 2194, Whitehouse, TX 75791 &nbsp;·&nbsp; wcogic.org</footer>
+</div>
+
+<div id="viewer">
+  <div id="bar"><button id="homeBtn">‹ Home</button><div id="title"></div><div id="count"></div></div>
+  <iframe id="frame" title="Content"></iframe>
+</div>
+
+<div id="qr">
+  <div class="small">Online Giving</div>
+  <h2>Give on your phone</h2>
+  <img id="qrImg" alt="QR code">
+  <p id="qrText">Open your phone camera and point it at the code. Giving on your own phone keeps your card information private.</p>
+  <button class="qrHome" style="margin-top:3vh;background:var(--gold);color:var(--deep);border:0;border-radius:30px;font:700 20px 'Montserrat',sans-serif;padding:14px 34px">‹ Home</button>
+</div>
+
+<div id="thanks">
+  <h2>Thank you!</h2>
+  <p>Your prayer request was received.<br>Our pastor will see it, and approved names will appear on the screens.</p>
+  <p class="v">"The effectual fervent prayer of a righteous man availeth much." — James 5:16</p>
+</div>
+
+<script>
+  var FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScvFItH71DoGNwsTL-VcsrpPPvo17uhAHuft-0S1sn8ct3dlA/viewform?embedded=true';
+  var PAGES = {
+    prayer:  { t:'Prayer Requests', u:FORM, form:true },
+    family:  { t:'Add My Family', u:'https://www.wcogic.org/add_my_family' },
+    connect: { t:'Get Connected', u:'https://www.wcogic.org/getconnected' },
+    events:  { t:'Upcoming Events', u:'https://www.wcogic.org/calendar' },
+    event:   { t:'Submit an Event or Clinic', u:'https://www.wcogic.org/card/46' },
+    visit:   { t:'Plan Your Visit', u:'https://www.wcogic.org/visit' },
+    pastor:  { t:'Meet Our Pastor', u:'https://www.wcogic.org/pastor' },
+    about:   { t:'About Our Church', u:'https://www.wcogic.org/about' },
+    history: { t:'Our History', u:'https://www.wcogic.org/our-history' },
+    give:    { qr:'qr-give.svg' }
+  };
+  var IDLE_MS = 150 * 1000;     // back to Home after 2.5 minutes untouched
+  var THANKS_MS = 6000;         // thank-you screen after a prayer request
+
+  var home = document.getElementById('home'), viewer = document.getElementById('viewer'),
+      frame = document.getElementById('frame'), title = document.getElementById('title'),
+      qr = document.getElementById('qr'), thanks = document.getElementById('thanks'), count = document.getElementById('count');
+  var idleT = null, tickT = null, loads = 0, current = null, deadline = 0;
+
+  function show(el) { [home, viewer, qr, thanks].forEach(function (x) { x.style.display = 'none'; });
+    el.style.display = (el === home || el === viewer) ? 'flex' : 'flex'; }
+
+  function goHome() {
+    current = null; loads = 0;
+    frame.src = 'about:blank';          // wipes anything typed
+    show(home); stopIdle();
+  }
+  function open(key) {
+    var p = PAGES[key]; if (!p) return;
+    current = key;
+    if (p.qr) { document.getElementById('qrImg').src = p.qr; show(qr); startIdle(); return; }
+    loads = 0; title.textContent = p.t; frame.src = p.u + (p.u.indexOf('?') < 0 ? '?' : '&') + 'k=' + Date.now();
+    show(viewer); startIdle();
+  }
+  frame.addEventListener('load', function () {
+    if (!current || frame.src === 'about:blank') return;
+    loads++;
+    // Google Form: first load = blank form, second load = "response recorded" page
+    if (PAGES[current] && PAGES[current].form && loads >= 2) {
+      frame.src = 'about:blank'; show(thanks); stopIdle();
+      setTimeout(goHome, THANKS_MS);
+    }
+  });
+
+  function startIdle() { deadline = Date.now() + IDLE_MS; clearTimeout(idleT); idleT = setTimeout(goHome, IDLE_MS); tick(); }
+  function stopIdle() { clearTimeout(idleT); clearInterval(tickT); count.textContent = ''; }
+  function tick() { clearInterval(tickT); tickT = setInterval(function () {
+      var s = Math.max(0, Math.round((deadline - Date.now()) / 1000));
+      count.textContent = s <= 20 ? 'Returning home in ' + s + 's' : '';
+    }, 1000); }
+  // Any touch on the kiosk (outside the iframe) resets the timer.
+  // Touches inside the iframe can't be seen, so the timer is generous and the bar shows a countdown.
+  ['touchstart', 'mousedown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () { if (current) startIdle(); }, { passive: true });
+  });
+  window.addEventListener('blur', function () { if (current) setTimeout(function () { if (current) startIdle(); }, 0); });
+
+  document.querySelectorAll('[data-go]').forEach(function (a) { a.addEventListener('click', function () { open(a.dataset.go); }); });
+  document.getElementById('homeBtn').addEventListener('click', goHome);
+  document.querySelector('.qrHome').addEventListener('click', goHome);
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  // Refresh the whole kiosk every night at 3am so it never gets stuck
+  setInterval(function () { var d = new Date(); if (d.getHours() === 3 && d.getMinutes() === 0 && !current) location.reload(); }, 60000);
+</script>
+</body>
+</html>
