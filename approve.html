@@ -20,6 +20,7 @@
   header { background:var(--maroon); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 16px 0; position:sticky; top:0; z-index:5; }
   .top { display:flex; align-items:center; justify-content:space-between; }
   header h1 { font-family:'Playfair Display', Georgia, serif; font-size:24px; }
+  #printLink { color:#fff; text-decoration:none; border:2px solid rgba(255,255,255,.35); border-radius:12px; font:600 15px 'Montserrat',sans-serif; padding:7px 12px; display:inline-block; margin-right:4px; }
   #refresh { background:none; border:2px solid rgba(255,255,255,.35); color:#fff; border-radius:12px; font:600 15px 'Montserrat',sans-serif; padding:7px 12px; }
   .tabs { display:flex; margin-top:12px; }
   .tabs button { flex:1; background:none; border:0; color:#e8cfd3; font:700 16px 'Montserrat',sans-serif; padding:12px 4px; border-bottom:4px solid transparent; }
@@ -56,7 +57,7 @@
 </head>
 <body>
 <header>
-  <div class="top"><h1>Prayer List</h1><button id="refresh">↻ Refresh</button></div>
+  <div class="top"><h1>Prayer List</h1><div><a id="printLink" href="print.html">🖨 Print</a> <button id="refresh">↻ Refresh</button></div></div>
   <div class="tabs">
     <button id="tWait" class="on">Waiting<span class="count" id="cWait">0</span></button>
     <button id="tOn">On Screen<span class="count" id="cOn">0</span></button>
