@@ -27,6 +27,14 @@
   .note.off span { text-decoration:line-through; color:#bbb; }
   .note button { font:600 12px Arial, sans-serif; border:1px solid #ccc; background:#fff; border-radius:8px; padding:3px 8px; color:#555; flex-shrink:0; font-style:normal; }
   .note.off button { background:var(--maroon); color:#fff; border-color:var(--maroon); }
+  [contenteditable] { outline:none; border-radius:4px; }
+  [contenteditable]:focus { background:#fff6dc; box-shadow:0 0 0 2px var(--gold); }
+  .row { position:relative; padding-right:34px; }
+  .del { position:absolute; right:2px; top:8px; width:28px; height:28px; border-radius:50%; border:1px solid #ddd; background:#fff; color:#a33; font:700 15px Arial,sans-serif; }
+  .add { display:block; width:100%; margin:6px 0 4px; padding:9px; border:2px dashed #d8cbbb; border-radius:10px; background:#fffdf8; color:#7a5b2a; font:700 15px Arial,sans-serif; }
+  .edited { font:13px Arial,sans-serif; text-align:center; color:#7a5b2a; padding:6px 14px 0; display:none; }
+  .edited button { font:700 13px Arial,sans-serif; border:0; background:none; color:#8a1c1c; text-decoration:underline; }
+  .fit .del, .fit .add { display:none !important; } .fit .row { padding-right:2px; }
   .foot { margin-top:22px; font:12px Arial, sans-serif; color:#666; text-align:center; border-top:1px solid #ccc; padding-top:8px; }
   .msg { text-align:center; padding:40px; font:17px Arial, sans-serif; color:#6b5d60; }
   /* one-page layout: used for printing and while measuring */
@@ -41,6 +49,7 @@
   .fit .foot { font-size:.7em; margin-top:10px; padding-top:5px; }
   .fit .note button { display:none; } .fit .note.off { display:none; }
   @media print {
+    .del, .add, .edited { display:none !important; }
     @page { size:letter; margin:0.45in 0.6in; }
     body { background:#fff; }
     .bar, .tip, .note button { display:none !important; }
@@ -50,7 +59,8 @@
 </head>
 <body>
 <div class="bar"><a href="approve.html">‹ Back</a><button id="print">🖨 Print</button></div>
-<div class="tip">Tap <b>Hide</b> on any comment that should stay private. Hidden comments won't print.</div>
+<div class="tip">Tap any name or comment to <b>edit</b> it. Tap <b>✕</b> to remove a line, <b>+ Add name</b> to add one, <b>Hide</b> to keep a comment off the paper. Edits only change this printout.</div>
+<div class="edited" id="edited">Showing your saved edits · <button id="reset">Start over from the live list</button></div>
 <div class="sheet" id="sheet"><div class="msg">Loading…</div></div>
 <script>
 (function () {
@@ -72,33 +82,50 @@
 
   function draw(items) {
     var today = new Date(), sun = new Date(today); sun.setDate(today.getDate() + ((7 - today.getDay()) % 7));
-    var h = '<h1>Sick &amp; Prayer List</h1><div class="sub">Whitehouse Church of God in Christ · ' +
+    var h = '<h1 contenteditable="true">Sick &amp; Prayer List</h1><div class="sub" contenteditable="true">Whitehouse Church of God in Christ · ' +
       sun.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + '</div>';
     ORDER.concat(items.map(function (x) { return x.list; })).filter(function (l, i, a) { return a.indexOf(l) === i; }).forEach(function (list) {
       var g = items.filter(function (x) { return x.list === list; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
       if (!g.length) return;
       h += '<h2>' + esc(list) + ' (' + g.length + ')</h2><div class="grp">';
       g.forEach(function (it) {
-        h += '<div class="row"><div class="nm">' + esc(clean(it.display)) + '</div>';
-        if (it.by) h += '<div class="by">Submitted by ' + esc(it.by) + '</div>';
+        h += '<div class="row"><div class="nm" contenteditable="true">' + esc(clean(it.display)) + '</div><button class="del" title="Remove">✕</button>';
+        if (it.by) h += '<div class="by" contenteditable="true">Submitted by ' + esc(it.by) + '</div>';
         if (it.note && it.note.trim()) {
           var k = noteKey(it), off = (k in hidden) ? hidden[k] : PRIVATE.test(it.note);
-          h += '<div class="note' + (off ? ' off' : '') + '" data-k="' + esc(k) + '"><span>“' + esc(it.note.trim()) + '”</span><button>' + (off ? 'Hidden' : 'Hide') + '</button></div>';
+          h += '<div class="note' + (off ? ' off' : '') + '" data-k="' + esc(k) + '"><span contenteditable="true">“' + esc(it.note.trim()) + '”</span><button>' + (off ? 'Hidden' : 'Hide') + '</button></div>';
         }
         h += '</div>';
       });
-      h += '</div>';
+      h += '</div><button class="add">+ Add name</button>';
     });
-    h += '<div class="foot">Please keep these in your prayers.</div>';
+    h += '<div class="foot" contenteditable="true">Please keep these in your prayers.</div>';
     document.getElementById('sheet').innerHTML = h;
   }
 
+  var SAVE = 'clerkSheet:' + sundayStr();
+  function sundayStr() { var t = new Date(), s = new Date(t); s.setDate(t.getDate() + ((7 - t.getDay()) % 7)); return s.toDateString(); }
+  function save() { try { localStorage.setItem(SAVE, document.getElementById('sheet').innerHTML); } catch (e) {} document.getElementById('edited').style.display = 'block'; }
+  document.getElementById('sheet').addEventListener('input', save);
   document.getElementById('sheet').addEventListener('click', function (ev) {
+    var del = ev.target.closest('.del');
+    if (del) { var r = del.closest('.row'); if (confirm('Remove "' + r.querySelector('.nm').textContent.trim() + '" from this printout?')) { r.remove(); save(); } return; }
+    var add = ev.target.closest('.add');
+    if (add) {
+      var row = document.createElement('div'); row.className = 'row';
+      row.innerHTML = '<div class="nm" contenteditable="true"></div><button class="del" title="Remove">✕</button>';
+      add.previousElementSibling.appendChild(row); var nm = row.querySelector('.nm'); nm.focus(); save(); return;
+    }
     var b = ev.target.closest('.note button'); if (!b) return;
     var n = b.parentNode, k = n.getAttribute('data-k'), off = !n.classList.contains('off');
     n.classList.toggle('off', off); b.textContent = off ? 'Hidden' : 'Hide';
     hidden[k] = off; try { localStorage.setItem('hiddenNotes', JSON.stringify(hidden)); } catch (e) {}
+    save();
   });
+  document.getElementById('reset').onclick = function () {
+    if (!confirm('Throw away your edits and reload the live list?')) return;
+    try { localStorage.removeItem(SAVE); } catch (e) {} location.reload();
+  };
   function fit() {
     var sh = document.getElementById('sheet'), PAGE = 10.1 * 96, fs = 15;
     document.body.classList.add('fit');
@@ -113,7 +140,9 @@
   var cb = 'cb' + Date.now(), s = document.createElement('script');
   window[cb] = function (d) {
     if (d && d.error) { document.getElementById('sheet').innerHTML = '<div class="msg">' + esc(d.error) + '<br><br>Open the Approve app first so it knows the code.</div>'; return; }
-    draw(d.onscreen || []);
+    var saved = null; try { saved = localStorage.getItem(SAVE); } catch (e) {}
+    if (saved) { document.getElementById('sheet').innerHTML = saved; document.getElementById('edited').style.display = 'block'; }
+    else draw(d.onscreen || []);
   };
   s.src = EXEC + '?callback=' + cb + '&action=phone&pin=' + encodeURIComponent(PIN) + '&t=' + Date.now();
   s.onerror = function () { document.getElementById('sheet').innerHTML = '<div class="msg">Could not reach the list. Check your internet.</div>'; };
