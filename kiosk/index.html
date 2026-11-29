@@ -23,15 +23,22 @@
   .times b { color:var(--gold); font-weight:600; }
 
   .feature { display:block; position:relative; border-radius:18px; overflow:hidden; aspect-ratio:2/1;
-    width:min(100%, 54vh); margin:0 auto 1.8vh; border:3px solid var(--gold); box-shadow:0 8px 30px rgba(0,0,0,.45); }
+    width:min(100%, 50vh); margin:0 auto 1.6vh; flex-shrink:0; border:3px solid var(--gold); box-shadow:0 8px 30px rgba(0,0,0,.45); }
   .feature img, .card img { width:100%; height:100%; object-fit:cover; display:block; }
   .feature span { position:absolute; right:12px; bottom:10px; background:var(--gold); color:var(--deep); font-weight:700;
     padding:8px 16px; border-radius:30px; font-size:clamp(12px,1.7vh,17px); letter-spacing:.03em; box-shadow:0 2px 10px rgba(0,0,0,.4); }
-  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:1.4vh; width:min(100%, 88vh); margin:0 auto; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:1.4vh; width:min(100%, 76vh); margin:0 auto; flex-shrink:0; }
   .card { position:relative; aspect-ratio:2/1; border-radius:12px; overflow:hidden; border:1px solid rgba(217,178,90,.4);
     box-shadow:0 6px 18px rgba(0,0,0,.4); background:#000; }
   .card:active, .feature:active { transform:scale(.97); }
   #home { justify-content:center; }
+  .textcard { display:flex; align-items:center; justify-content:center; text-align:center;
+    background:linear-gradient(180deg,#3a0815,#6b1020); }
+  .textcard div { position:absolute; inset:7%; border:1px solid var(--gold); display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .textcard small { letter-spacing:.3em; font-weight:700; font-size:clamp(9px,1.3vh,13px); }
+  .textcard b { font-family:'Playfair Display',Georgia,serif; font-size:clamp(20px,3.6vh,36px); line-height:1.1; }
+  .textcard em { font-style:normal; color:var(--gold); letter-spacing:.2em; font-weight:700; font-size:clamp(8px,1.1vh,11px); margin-top:.4vh; }
+  .grid > .card:last-child:nth-child(3n+1) { grid-column:2; }
   @media (orientation:portrait) { .feature { width:100%; } .grid { width:100%; } }
   footer { text-align:center; margin-top:1.6vh; color:rgba(255,255,255,.55); font-size:clamp(10px,1.3vh,13px); }
 
@@ -76,6 +83,7 @@
     <a class="card" data-go="events"><img src="events.jpg?v=2" alt="Upcoming Events"></a>
     <a class="card" data-go="event"><img src="event.jpg?v=2" alt="Submit an Event or Clinic"></a>
     <a class="card" data-go="give"><img src="give.jpg?v=2" alt="Online Giving"></a>
+    <a class="card textcard givelify" data-go="givelify"><div><small>GIVE WITH</small><b>Givelify</b><em>TAP TO GIVE</em></div></a>
     <a class="card" data-go="visit"><img src="visit.jpg?v=2" alt="Plan Your Visit"></a>
     <a class="card" data-go="pastor"><img src="pastor.jpg?v=2" alt="Meet Our Pastor"></a>
     <a class="card" data-go="about"><img src="about.jpg?v=2" alt="About Our Church"></a>
@@ -116,7 +124,8 @@
     pastor:  { go:'https://www.wcogic.org/pastor' },
     about:   { go:'https://www.wcogic.org/about' },
     history: { go:'https://www.wcogic.org/our-history' },
-    give:    { go:'https://www.wcogic.org/give' }
+    give:    { go:'https://www.wcogic.org/give' },
+    givelify:{ go:'https://www.givelify.com/donate/NjA4MDc=/selection' }
   };
   var IDLE_MS = 120 * 1000;     // back to Home after 2.5 minutes untouched
   var THANKS_MS = 6000;         // thank-you screen after a prayer request
