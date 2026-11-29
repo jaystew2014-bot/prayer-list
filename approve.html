@@ -40,6 +40,10 @@
   .keep.on { background:var(--maroon); color:#fff; }
   .off { background:#efe7dc; color:#5b4b4e; }
   .btns button:disabled { opacity:.5; }
+  .dup { display:inline-block; font-size:13px; font-weight:700; color:#8a1c1c; background:#fde8e8; border-radius:8px; padding:3px 8px; margin:6px 0 0 6px; }
+  .card.isdup { border:2px solid #efb1b1; }
+  .dupbtn { background:#8a1c1c !important; color:#fff !important; }
+  #dupAll { width:100%; font:700 17px 'Montserrat',sans-serif; padding:14px; border-radius:12px; border:0; background:#8a1c1c; color:#fff; margin-bottom:12px; }
   .empty { text-align:center; color:#6b5d60; padding:50px 20px; font-size:18px; }
   .empty b { display:block; font-size:44px; margin-bottom:6px; }
   #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2b2124; color:#fff; padding:12px 18px; border-radius:12px; font-size:16px; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center; z-index:9; }
@@ -89,7 +93,27 @@
     setTimeout(function () { if (!done) { done = true; fail('That took too long. Try again.'); } }, 30000);
   }
 
+  var TITLES = /^(sis|sister|bro|brother|min|minister|dea|deacon|deaconess|mother|mom|elder|eld|supt|superintendent|pastor|pas|evangelist|evang|missionary|miss|mr|mrs|ms|dr|rev|reverend|bishop|first|lady|the|family|of|and)$/;
+  function key(n) {
+    var t = String(n || '').toLowerCase().replace(/[^a-z\s]/g, ' ').split(/\s+/).filter(function (w) { return w && !TITLES.test(w); });
+    return t.length ? t[0] + ' ' + t[t.length - 1] : '';
+  }
+  function markDups() {
+    var seen = {};
+    // oldest on-screen names are the "real" ones (lowest row first)
+    data.onscreen.concat(data.waiting).slice().sort(function (a, b) {
+      var ao = a.until ? 0 : 1, bo = b.until ? 0 : 1; return ao - bo || a.row - b.row;
+    }).forEach(function (it) {
+      var k = key(it.raw || it.display); it.dupOf = '';
+      if (!k) return;
+      k = it.list + '|' + k;
+      if (seen[k]) it.dupOf = seen[k]; else seen[k] = it.display;
+    });
+  }
+  function dups() { return data.waiting.concat(data.onscreen).filter(function (x) { return x.dupOf; }); }
+
   function render() {
+    markDups();
     $('cWait').textContent = data.waiting.length;
     $('cOn').textContent = data.onscreen.length;
     $('tWait').className = tab === 'wait' ? 'on' : '';
@@ -99,17 +123,21 @@
       h = tab === 'wait' ? '<div class="empty"><b>✓</b>All caught up. Nothing waiting.</div>'
                          : '<div class="empty">No names on screen right now.</div>';
     }
+    var nd = dups().length;
+    if (nd) h = '<button id="dupAll">Ignore all ' + nd + ' duplicate' + (nd > 1 ? 's' : '') + '</button>' + h;
     items.forEach(function (it) {
-      h += '<div class="card" data-row="' + it.row + '"><div class="name">' + esc(it.display) + '</div>' +
-           '<div class="list">' + esc(it.list) + '</div>';
+      h += '<div class="card' + (it.dupOf ? ' isdup' : '') + '" data-row="' + it.row + '"><div class="name">' + esc(it.display) + '</div>' +
+           '<div class="list">' + esc(it.list) + '</div>' +
+           (it.dupOf ? '<span class="dup">Duplicate of ' + esc(it.dupOf) + '</span>' : '');
       if (tab === 'wait') {
         h += '<div class="meta">' + esc(it.when) + (it.by ? ' · from ' + esc(it.by) : '') + '</div>' +
              (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
-             '<div class="btns"><button class="approve" data-act="approve">✓ Approve</button><button class="ignore" data-act="ignore">Ignore</button></div>';
+             (it.dupOf ? '<div class="btns"><button class="dupbtn" data-act="ignore">Ignore duplicate</button><button class="ignore" data-act="approve">Approve anyway</button></div>'
+                       : '<div class="btns"><button class="approve" data-act="approve">✓ Approve</button><button class="ignore" data-act="ignore">Ignore</button></div>');
       } else {
         h += '<div class="meta">' + (it.keep ? 'Stays on until you uncheck it' : 'On screen until ' + esc(it.until)) + '</div>' +
              '<div class="btns"><button class="keep' + (it.keep ? ' on' : '') + '" data-act="' + (it.keep ? 'unkeep' : 'keep') + '">' + (it.keep ? '★ Kept on' : '☆ Keep on') + '</button>' +
-             '<button class="off" data-act="off">Take off</button></div>';
+             (it.dupOf ? '<button class="dupbtn" data-act="ignore">Ignore duplicate</button></div>' : '<button class="off" data-act="off">Take off</button></div>');
       }
       h += '</div>';
     });
@@ -149,6 +177,15 @@
     });
   }
   $('view').addEventListener('click', function (ev) {
+    if (ev.target.id === 'dupAll') {
+      var list = dups(); if (!list.length) return;
+      if (!confirm('Ignore ' + list.length + ' duplicate name' + (list.length > 1 ? 's' : '') + '?\n\n' + list.map(function (x) { return x.display; }).join('\n'))) return;
+      list.forEach(function (it) {
+        queue.push({ act: 'ignore', row: it.row, name: it.raw, list: it.list });
+        [data.waiting, data.onscreen].forEach(function (a) { var i = a.indexOf(it); if (i >= 0) a.splice(i, 1); });
+      });
+      render(); toast('Ignoring duplicates…'); runQueue(); return;
+    }
     var b = ev.target.closest('button[data-act]'); if (!b) return;
     var card = b.closest('.card'), act = b.getAttribute('data-act'), row = Number(card.getAttribute('data-row'));
     var arr = tab === 'wait' ? data.waiting : data.onscreen;
@@ -160,6 +197,7 @@
       arr.splice(arr.indexOf(item), 1);
       setTimeout(render, 250);
       toast(act === 'approve' ? 'Approving…' : act === 'ignore' ? 'Ignoring…' : 'Taking off…');
+      if (act === 'approve') { item.until = '…'; data.onscreen.unshift(item); }
     } else {
       item.keep = act === 'keep';
       item.until = item.keep ? 'Permanent' : item.until;
