@@ -21,19 +21,17 @@
   .times { margin-top:.8vh; color:rgba(255,255,255,.8); font-size:clamp(11px,1.6vh,16px); }
   .times b { color:var(--gold); font-weight:600; }
 
-  .feature { display:block; position:relative; border-radius:18px; overflow:hidden; flex:0 0 auto; aspect-ratio:2/1; height:28vh; width:100%;
-    border:3px solid var(--gold); box-shadow:0 8px 30px rgba(0,0,0,.45); margin-bottom:1.8vh; }
-  .feature img { width:100%; height:100%; object-fit:contain; display:block; background:#2a0610; }
-  .feature span { position:absolute; right:16px; bottom:12px; background:var(--gold); color:var(--deep); font-weight:700;
-    padding:10px 18px; border-radius:30px; font-size:clamp(13px,1.9vh,18px); letter-spacing:.05em; }
-
-  .grid { flex:1; display:grid; grid-template-columns:repeat(3, 1fr); grid-auto-rows:1fr; align-content:center; gap:1.6vh 1.6vw; min-height:0; }
-  .card { position:relative; aspect-ratio:2/1; max-height:100%; justify-self:stretch; align-self:center; border-radius:14px; overflow:hidden; border:1px solid rgba(217,178,90,.35);
+  .feature { display:block; position:relative; border-radius:18px; overflow:hidden; aspect-ratio:2/1;
+    width:min(100%, 54vh); margin:0 auto 1.8vh; border:3px solid var(--gold); box-shadow:0 8px 30px rgba(0,0,0,.45); }
+  .feature img, .card img { width:100%; height:100%; object-fit:cover; display:block; }
+  .feature span { position:absolute; right:12px; bottom:10px; background:var(--gold); color:var(--deep); font-weight:700;
+    padding:8px 16px; border-radius:30px; font-size:clamp(12px,1.7vh,17px); letter-spacing:.03em; box-shadow:0 2px 10px rgba(0,0,0,.4); }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:1.4vh; width:min(100%, 88vh); margin:0 auto; }
+  .card { position:relative; aspect-ratio:2/1; border-radius:12px; overflow:hidden; border:1px solid rgba(217,178,90,.4);
     box-shadow:0 6px 18px rgba(0,0,0,.4); background:#000; }
-  .card img { width:100%; height:100%; object-fit:contain; display:block; background:#2a0610; }
   .card:active, .feature:active { transform:scale(.97); }
-  .card .tag { position:absolute; left:8px; top:8px; background:rgba(0,0,0,.55); color:var(--gold); font-size:11px;
-    font-weight:700; letter-spacing:.1em; padding:4px 8px; border-radius:6px; text-transform:uppercase; }
+  #home { justify-content:center; }
+  @media (orientation:portrait) { .feature { width:100%; } .grid { width:100%; } }
   footer { text-align:center; margin-top:1.6vh; color:rgba(255,255,255,.55); font-size:clamp(10px,1.3vh,13px); }
 
   /* VIEWER */
@@ -58,7 +56,6 @@
   #thanks h2 { font-family:'Playfair Display', serif; font-size:clamp(30px,6vh,60px); margin-bottom:2vh; }
   #thanks p { font-size:clamp(16px,2.4vh,24px); color:rgba(255,255,255,.9); line-height:1.4; }
   #thanks .v { color:var(--gold); font-style:italic; margin-top:3vh; font-size:clamp(14px,2vh,20px); }
-  @media (orientation:portrait) { .grid { grid-template-columns:repeat(2, 1fr); } }
 </style>
 </head>
 <body>
