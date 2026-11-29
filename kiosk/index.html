@@ -80,7 +80,7 @@
     <a class="card" data-go="about"><img src="about.jpg?v=2" alt="About Our Church"></a>
     <a class="card" data-go="history"><img src="history.jpg?v=2" alt="Our History"></a>
   </div>
-  <div style="text-align:center;margin-top:1.4vh;color:var(--gold);font-weight:600;font-size:clamp(12px,1.7vh,17px)">Tap any card · Scan the code with your phone camera</div>
+  <div style="text-align:center;margin-top:1.4vh;color:var(--gold);font-weight:600;font-size:clamp(12px,1.7vh,17px)">Tap any card · Use the ‹ back arrow at the top to return here</div>
   <footer>18118 County Road 2194, Whitehouse, TX 75791 &nbsp;·&nbsp; wcogic.org</footer>
 </div>
 
@@ -107,15 +107,15 @@
   var FORM = 'https://docs.google.com/forms/d/e/1FAIpQLScvFItH71DoGNwsTL-VcsrpPPvo17uhAHuft-0S1sn8ct3dlA/viewform?embedded=true';
   var PAGES = {
     prayer:  { t:'Prayer Requests', u:FORM, form:true },
-    family:  { t:'Add My Family', qr:'qr-family.svg', s:'Add My Family', p:'Scan to add your family to our church directory on your own phone.' },
-    connect: { t:'Get Connected', qr:'qr-connect.svg', s:'Get Connected', p:'Scan to find a ministry and get connected.' },
-    events:  { t:'Upcoming Events', qr:'qr-events.svg', s:'Upcoming Events', p:'Scan to see the church calendar on your phone.' },
-    event:   { t:'Submit an Event or Clinic', qr:'qr-event.svg', s:'Have an idea?', p:'Scan to submit an event or clinic idea.' },
-    visit:   { t:'Plan Your Visit', qr:'qr-visit.svg', s:'Plan Your Visit', p:'Scan to plan your visit and let us know you are coming.' },
-    pastor:  { t:'Meet Our Pastor', qr:'qr-pastor.svg', s:'Meet Our Pastor', p:'Scan to read about our pastor.' },
-    about:   { t:'About Our Church', qr:'qr-about.svg', s:'About Our Church', p:'Scan to learn more about our church family.' },
-    history: { t:'Our History', qr:'qr-history.svg', s:'Our History', p:'Scan to read our church history.' },
-    give:    { t:'Give on your phone', qr:'qr-give.svg', s:'Online Giving', p:'Scan to give on your own phone. This keeps your card information private.' }
+    family:  { go:'https://www.wcogic.org/add_my_family' },
+    connect: { go:'https://www.wcogic.org/getconnected' },
+    events:  { go:'https://www.wcogic.org/calendar' },
+    event:   { go:'https://www.wcogic.org/card/46' },
+    visit:   { go:'https://www.wcogic.org/visit' },
+    pastor:  { go:'https://www.wcogic.org/pastor' },
+    about:   { go:'https://www.wcogic.org/about' },
+    history: { go:'https://www.wcogic.org/our-history' },
+    give:    { go:'https://www.wcogic.org/give' }
   };
   var IDLE_MS = 120 * 1000;     // back to Home after 2.5 minutes untouched
   var THANKS_MS = 6000;         // thank-you screen after a prayer request
@@ -135,6 +135,7 @@
   }
   function open(key) {
     var p = PAGES[key]; if (!p) return;
+    if (p.go) { location.href = p.go; return; }
     current = key;
     if (p.qr) { document.getElementById('qrImg').src = p.qr; document.getElementById('qrSmall').textContent = p.s;
       document.getElementById('qrTitle').textContent = p.t === p.s ? 'Open on your phone' : p.t; document.getElementById('qrText').textContent = p.p + ' Open your camera and point it at the code.';
