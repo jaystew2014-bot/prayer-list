@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Approve | Prayer List</title>
+<link rel="apple-touch-icon" href="approve-icon.png">
+<link rel="icon" href="approve-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Approve">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#5a0d1b">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+  :root { --maroon:#5a0d1b; --gold:#e3c27a; --ink:#2b2124; --line:#e4d8c8; --green:#1e6b34; }
+  * { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+  body { font-family:'Montserrat', Arial, sans-serif; color:var(--ink); background:#f7f1e8; font-size:17px; line-height:1.35; }
+  header { background:var(--maroon); color:#fff; padding:calc(14px + env(safe-area-inset-top)) 16px 0; position:sticky; top:0; z-index:5; }
+  .top { display:flex; align-items:center; justify-content:space-between; }
+  header h1 { font-family:'Playfair Display', Georgia, serif; font-size:24px; }
+  #refresh { background:none; border:2px solid rgba(255,255,255,.35); color:#fff; border-radius:12px; font:600 15px 'Montserrat',sans-serif; padding:7px 12px; }
+  .tabs { display:flex; margin-top:12px; }
+  .tabs button { flex:1; background:none; border:0; color:#e8cfd3; font:700 16px 'Montserrat',sans-serif; padding:12px 4px; border-bottom:4px solid transparent; }
+  .tabs button.on { color:#fff; border-color:var(--gold); }
+  .count { display:inline-block; min-width:24px; padding:1px 7px; border-radius:12px; background:var(--gold); color:var(--maroon); font-size:14px; margin-left:6px; }
+  main { max-width:620px; margin:0 auto; padding:14px 12px calc(40px + env(safe-area-inset-bottom)); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:14px 14px 12px; margin-bottom:12px; box-shadow:0 1px 3px rgba(0,0,0,.04); transition:opacity .25s, transform .25s; }
+  .card.gone { opacity:0; transform:translateX(40px); }
+  .name { font-weight:700; font-size:21px; color:var(--maroon); }
+  .list { display:inline-block; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#7a5b2a; background:#f6ecd5; border-radius:8px; padding:3px 8px; margin-top:6px; }
+  .meta { font-size:15px; color:#6b5d60; margin-top:8px; }
+  .note { font-size:15px; background:#faf6ef; border-left:4px solid var(--gold); padding:8px 10px; margin-top:8px; border-radius:6px; }
+  .btns { display:flex; gap:10px; margin-top:12px; }
+  .btns button { flex:1; font:700 17px 'Montserrat',sans-serif; padding:14px 6px; border-radius:12px; border:0; }
+  .approve { background:var(--green); color:#fff; flex:1.6 !important; }
+  .ignore { background:#efe7dc; color:#5b4b4e; }
+  .keep { background:#f6ecd5; color:#7a5b2a; }
+  .keep.on { background:var(--maroon); color:#fff; }
+  .off { background:#efe7dc; color:#5b4b4e; }
+  .btns button:disabled { opacity:.5; }
+  .empty { text-align:center; color:#6b5d60; padding:50px 20px; font-size:18px; }
+  .empty b { display:block; font-size:44px; margin-bottom:6px; }
+  #toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:#2b2124; color:#fff; padding:12px 18px; border-radius:12px; font-size:16px; opacity:0; transition:opacity .25s; pointer-events:none; max-width:90%; text-align:center; z-index:9; }
+  #toast.show { opacity:1; }
+  .lock { text-align:center; padding:50px 10px; }
+  .lock input { font:600 28px 'Montserrat', sans-serif; width:190px; text-align:center; padding:12px; border-radius:12px; border:3px solid #d8cbbb; letter-spacing:.2em; }
+  .lock button { display:block; margin:16px auto 0; font:700 20px 'Montserrat', sans-serif; padding:14px 40px; border:0; border-radius:14px; background:var(--maroon); color:#fff; }
+  .loading { text-align:center; color:#6b5d60; padding:40px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Prayer List</h1><button id="refresh">↻ Refresh</button></div>
+  <div class="tabs">
+    <button id="tWait" class="on">Waiting<span class="count" id="cWait">0</span></button>
+    <button id="tOn">On Screen<span class="count" id="cOn">0</span></button>
+  </div>
+</header>
+<main>
+  <div id="lock" class="lock" style="display:none">
+    <p style="margin-bottom:14px">Type the 5-number code</p>
+    <input id="pin" type="tel" inputmode="numeric" maxlength="8" autocomplete="off">
+    <button id="unlock">Open</button>
+  </div>
+  <div id="view"><div class="loading">Loading…</div></div>
+</main>
+<div id="toast"></div>
+<script>
+(function () {
+  var EXEC = 'https://script.google.com/macros/s/AKfycbzcFaVFS4n-bWvzG9hpX1CDxLVIeSpvKijiQdrmE155D93uLo7nsO3fmUW5iRQRupfB2g/exec';
+  var $ = function (id) { return document.getElementById(id); };
+  var PIN = new URLSearchParams(location.search).get('k') || '';
+  try { if (PIN) localStorage.setItem('approvePin', PIN); else PIN = localStorage.getItem('approvePin') || localStorage.getItem('readerPin') || ''; } catch (e) {}
+  var data = { waiting: [], onscreen: [] }, tab = 'wait', busy = false;
+
+  function esc(s) { return String(s || '').replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 2200); }
+
+  function call(params, ok, fail) {
+    var cb = 'cb' + Date.now() + Math.floor(Math.random() * 1000), s = document.createElement('script'), done = false;
+    window[cb] = function (d) { done = true; delete window[cb]; s.remove(); d && d.error ? fail(d.error) : ok(d); };
+    var q = ['callback=' + cb, 'pin=' + encodeURIComponent(PIN), 't=' + Date.now()];
+    for (var k in params) q.push(k + '=' + encodeURIComponent(params[k]));
+    s.src = EXEC + '?' + q.join('&');
+    s.onerror = function () { if (!done) { done = true; fail('Could not reach the list. Check your internet.'); } };
+    document.body.appendChild(s);
+    setTimeout(function () { if (!done) { done = true; fail('That took too long. Try again.'); } }, 30000);
+  }
+
+  function render() {
+    $('cWait').textContent = data.waiting.length;
+    $('cOn').textContent = data.onscreen.length;
+    $('tWait').className = tab === 'wait' ? 'on' : '';
+    $('tOn').className = tab === 'on' ? 'on' : '';
+    var items = tab === 'wait' ? data.waiting : data.onscreen, h = '';
+    if (!items.length) {
+      h = tab === 'wait' ? '<div class="empty"><b>✓</b>All caught up. Nothing waiting.</div>'
+                         : '<div class="empty">No names on screen right now.</div>';
+    }
+    items.forEach(function (it) {
+      h += '<div class="card" data-row="' + it.row + '"><div class="name">' + esc(it.display) + '</div>' +
+           '<div class="list">' + esc(it.list) + '</div>';
+      if (tab === 'wait') {
+        h += '<div class="meta">' + esc(it.when) + (it.by ? ' · from ' + esc(it.by) : '') + '</div>' +
+             (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
+             '<div class="btns"><button class="approve" data-act="approve">✓ Approve</button><button class="ignore" data-act="ignore">Ignore</button></div>';
+      } else {
+        h += '<div class="meta">' + (it.keep ? 'Stays on until you uncheck it' : 'On screen until ' + esc(it.until)) + '</div>' +
+             '<div class="btns"><button class="keep' + (it.keep ? ' on' : '') + '" data-act="' + (it.keep ? 'unkeep' : 'keep') + '">' + (it.keep ? '★ Kept on' : '☆ Keep on') + '</button>' +
+             '<button class="off" data-act="off">Take off</button></div>';
+      }
+      h += '</div>';
+    });
+    $('view').innerHTML = h;
+  }
+
+  function load(quiet) {
+    if (!quiet) $('view').innerHTML = '<div class="loading">Loading…</div>';
+    call({ action: 'phone' }, function (d) { data = d; render(); },
+      function (e) {
+        if (/pin|code/i.test(e)) { showLock(); return; }
+        $('view').innerHTML = '<div class="empty">' + esc(e) + '</div>';
+      });
+  }
+
+  var labels = { approve: 'Approved ✓ It will show on the screens.', ignore: 'Ignored. Moved to the Ignored tab.', keep: 'Kept on until you uncheck it.', unkeep: 'Back to the normal 30 days.', off: 'Taken off the screen. It is back in Waiting.' };
+  $('view').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-act]'); if (!b || busy) return;
+    var card = b.closest('.card'), act = b.getAttribute('data-act');
+    if (act === 'off' && !confirm('Take this name off the screen?')) return;
+    busy = true;
+    card.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+    if (act === 'approve' || act === 'ignore' || act === 'off') card.classList.add('gone');
+    call({ action: 'act', act: act, row: card.getAttribute('data-row') },
+      function (d) { busy = false; data = d; render(); toast(labels[act]); },
+      function (e) { busy = false; toast(e); load(true); });
+  });
+
+  $('tWait').onclick = function () { tab = 'wait'; render(); };
+  $('tOn').onclick = function () { tab = 'on'; render(); };
+  $('refresh').onclick = function () { load(); };
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && PIN && !busy) load(true); });
+
+  function showLock() { $('view').innerHTML = ''; $('lock').style.display = 'block'; }
+  $('unlock').onclick = function () {
+    PIN = $('pin').value.trim();
+    try { localStorage.setItem('approvePin', PIN); } catch (e) {}
+    $('lock').style.display = 'none'; load();
+  };
+  if (PIN) load(); else showLock();
+})();
+</script>
+</body>
+</html>
