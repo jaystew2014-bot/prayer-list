@@ -35,6 +35,7 @@
   .note { font-size:15px; background:#faf6ef; border-left:4px solid var(--gold); padding:8px 10px; margin-top:8px; border-radius:6px; }
   .btns { display:flex; gap:10px; margin-top:12px; }
   .btns button { flex:1; font:700 17px 'Montserrat',sans-serif; padding:14px 6px; border-radius:12px; border:0; }
+  .btns:has(button:nth-child(3)) button { font-size:15px; padding:14px 4px; }
   .approve { background:var(--green); color:#fff; flex:1.6 !important; }
   .ignore { background:#efe7dc; color:#5b4b4e; }
   .keep { background:#f6ecd5; color:#7a5b2a; }
@@ -142,7 +143,7 @@
                          : '<div class="empty">No names on screen right now.</div>';
     }
     var nd = dups().length;
-    if (nd) h = '<button id="dupAll">Ignore all ' + nd + ' duplicate' + (nd > 1 ? 's' : '') + '</button>' + h;
+    if (nd) h = '<button id="dupAll">Clear ' + nd + ' duplicate' + (nd > 1 ? 's' : '') + ' · send emails</button>' + h;
     items.forEach(function (it) {
       h += '<div class="card' + (it.dupOf ? ' isdup' : '') + '" data-row="' + it.row + '"><div class="name">' + esc(it.display) + '</div>' +
            '<div class="list">' + esc(it.list) + '</div>' +
@@ -150,12 +151,12 @@
       if (tab === 'wait') {
         h += '<div class="meta">' + esc(it.when) + (it.by ? ' · from ' + esc(it.by) : '') + '</div>' +
              (it.note ? '<div class="note">' + esc(it.note) + '</div>' : '') +
-             (it.dupOf ? '<div class="btns"><button class="dupbtn" data-act="ignore">Ignore duplicate</button><button class="ignore" data-act="approve">Approve anyway</button></div>'
-                       : '<div class="btns"><button class="approve" data-act="approve">✓ Approve</button><button class="ignore" data-act="ignore">Ignore</button></div>');
+             (it.dupOf ? '<div class="btns"><button class="dupbtn" data-act="dup">Duplicate · send email</button><button class="ignore" data-act="approve">Approve anyway</button></div>'
+                       : '<div class="btns"><button class="approve" data-act="approve">✓ Approve</button><button class="ignore" data-act="dup">Duplicate</button><button class="ignore" data-act="ignore">Ignore</button></div>');
       } else {
         h += '<div class="meta">' + (it.keep ? 'Stays on until you uncheck it' : 'On screen until ' + esc(it.until)) + '</div>' +
              '<div class="btns"><button class="keep' + (it.keep ? ' on' : '') + '" data-act="' + (it.keep ? 'unkeep' : 'keep') + '">' + (it.keep ? '★ Kept on' : '☆ Keep on') + '</button>' +
-             (it.dupOf ? '<button class="dupbtn" data-act="ignore">Ignore duplicate</button></div>' : '<button class="off" data-act="off">Take off</button></div>');
+             (it.dupOf ? '<button class="dupbtn" data-act="dup">Duplicate · send email</button></div>' : '<button class="off" data-act="off">Take off</button></div>');
       }
       h += '</div>';
     });
@@ -171,7 +172,7 @@
       });
   }
 
-  var labels = { approve: 'Approved ✓ It will show on the screens.', ignore: 'Ignored ✓ Moved to the Ignored tab.', keep: 'Kept on ✓ until you uncheck it.', unkeep: 'Back to the normal 30 days.', off: 'Taken off the screen. It is back in Waiting.' };
+  var labels = { approve: 'Approved ✓ It will show on the screens.', ignore: 'Ignored ✓ Moved to the Ignored tab (no email).', dup: 'Duplicate cleared ✓ Scripture email sent if they left one.', keep: 'Kept on ✓ until you uncheck it.', unkeep: 'Back to the normal 30 days.', off: 'Taken off the screen. It is back in Waiting.' };
   var queue = [], running = false;
   function runQueue() {
     if (running || !queue.length) return;
@@ -197,12 +198,12 @@
   $('view').addEventListener('click', function (ev) {
     if (ev.target.id === 'dupAll') {
       var list = dups(); if (!list.length) return;
-      if (!confirm('Ignore ' + list.length + ' duplicate name' + (list.length > 1 ? 's' : '') + '?\n\n' + list.map(function (x) { return x.display; }).join('\n'))) return;
+      if (!confirm('Clear ' + list.length + ' duplicate' + (list.length > 1 ? 's' : '') + '? Each sender still gets their scripture email.\n\n' + list.map(function (x) { return x.display; }).join('\n'))) return;
       list.forEach(function (it) {
-        queue.push({ act: 'ignore', row: it.row, name: it.raw, list: it.list });
+        queue.push({ act: 'dup', row: it.row, name: it.raw, list: it.list });
         [data.waiting, data.onscreen].forEach(function (a) { var i = a.indexOf(it); if (i >= 0) a.splice(i, 1); });
       });
-      render(); toast('Ignoring duplicates…'); runQueue(); return;
+      render(); toast('Clearing duplicates…'); runQueue(); return;
     }
     var b = ev.target.closest('button[data-act]'); if (!b) return;
     var card = b.closest('.card'), act = b.getAttribute('data-act'), row = Number(card.getAttribute('data-row'));
@@ -210,11 +211,11 @@
     var item = arr.filter(function (x) { return x.row === row; })[0]; if (!item) return;
     if (act === 'off' && !confirm('Take ' + item.display + ' off the screen?')) return;
     queue.push({ act: act, row: row, name: item.raw, list: item.list });
-    if (act === 'approve' || act === 'ignore' || act === 'off') {
+    if (act === 'approve' || act === 'ignore' || act === 'dup' || act === 'off') {
       card.classList.add('gone');
       arr.splice(arr.indexOf(item), 1);
       setTimeout(render, 250);
-      toast(act === 'approve' ? 'Approving…' : act === 'ignore' ? 'Ignoring…' : 'Taking off…');
+      toast(act === 'approve' ? 'Approving…' : act === 'ignore' ? 'Ignoring…' : act === 'dup' ? 'Clearing duplicate…' : 'Taking off…');
       if (act === 'approve') { item.until = '…'; data.onscreen.unshift(item); }
     } else {
       item.keep = act === 'keep';
