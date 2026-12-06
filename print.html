@@ -151,7 +151,48 @@
   function unfit() { document.body.classList.remove('fit'); }
   window.addEventListener('beforeprint', fit);
   window.addEventListener('afterprint', unfit);
-  document.getElementById('print').onclick = function () { fit(); setTimeout(function () { window.print(); }, 50); };
+  unfit();
+  var MOBILE = window.navigator.standalone || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+  var pdfFile = null;
+  function loadJs(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = bad; document.head.appendChild(s); }); }
+  var libs = MOBILE ? Promise.all([
+    loadJs('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js'),
+    loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js')
+  ]) : null;
+  async function makePdf() {
+    var btn = document.getElementById('print');
+    btn.textContent = 'Making PDF…'; btn.disabled = true;
+    try {
+      await libs;
+      fit();
+      var sh = document.getElementById('sheet');
+      var canvas = await html2canvas(sh, { scale: 2, backgroundColor: '#ffffff', windowWidth: 1000, ignoreElements: function (el) { return el.classList && (el.classList.contains('del') || el.classList.contains('add')); } });
+      unfit();
+      var pdf = new window.jspdf.jsPDF({ unit: 'in', format: 'letter' });
+      var w = 7.3, h = canvas.height / canvas.width * w;
+      if (h > 10.1) { w = w * 10.1 / h; h = 10.1; }
+      pdf.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', (8.5 - w) / 2, 0.45, w, h);
+      pdfFile = new File([pdf.output('blob')], 'Sick-and-Prayer-List.pdf', { type: 'application/pdf' });
+      btn.textContent = '🖨 Tap to Print / Share'; btn.disabled = false;
+      btn.style.background = '#1e6b34'; btn.style.color = '#fff';
+    } catch (e) {
+      unfit(); btn.textContent = '🖨 Print'; btn.disabled = false;
+      alert('Could not make the PDF. Check your internet and try again.');
+    }
+  }
+  document.getElementById('print').onclick = function () {
+    if (!MOBILE) { fit(); setTimeout(function () { window.print(); }, 50); return; }
+    if (!pdfFile) { makePdf(); return; }
+    var f = pdfFile; pdfFile = null;
+    var btn = document.getElementById('print'); btn.textContent = '🖨 Print'; btn.style.background = ''; btn.style.color = '';
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: 'Sick & Prayer List' }).catch(function () {});
+    } else {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove();
+    }
+  };
+  // any edit after making the PDF means it must be made again
+  document.getElementById('sheet').addEventListener('input', function () { if (pdfFile) { pdfFile = null; var b = document.getElementById('print'); b.textContent = '🖨 Print'; b.style.background = ''; b.style.color = ''; } });
 
   var cb = 'cb' + Date.now(), s = document.createElement('script');
   window[cb] = function (d) {
