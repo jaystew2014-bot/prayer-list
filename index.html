@@ -32,7 +32,7 @@
   .rule i { width:1vh; height:1vh; background:var(--gold); transform:rotate(45deg); }
 
   .view { position:fixed; top:23vh; bottom:16vh; left:0; right:0; overflow:hidden; z-index:2; }
-  .page { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-start; padding-top:3vh; opacity:0; transition:opacity 1.4s ease-in-out; }
+  .page { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:center; padding-top:3vh; opacity:0; transition:opacity 1.4s ease-in-out; }
   .page.on { opacity:1; }
   .measure { position:absolute; left:0; right:0; top:0; visibility:hidden; }
   .dots { position:fixed; bottom:12.5vh; left:0; right:0; display:flex; justify-content:center; gap:1.2vh; z-index:3; }
@@ -104,27 +104,38 @@
     lines.forEach(function (t) { en.appendChild(el('div', SMALL[t] ? 'sub' : 'name', t)); });
     return en;
   }
-  function paginate(d) {
-    var out = [], H = view.clientHeight;
+  function paginate(d) {   // each topic gets its own slides, names spread evenly across them
+    var out = [], H = view.clientHeight - view.clientHeight * 0.03 - 8;   // leave room for the top padding
     var meas = el('div', 'measure'); view.appendChild(meas);
-    var page = null, copy = null, grp = null, count = 0;
-    function newPage() { page = el('div', 'page'); copy = el('div', 'copy'); page.appendChild(copy); meas.innerHTML = ''; meas.appendChild(copy); grp = null; count = 0; }
-    function closePage() { if (count) { page.appendChild(copy); out.push({ el: page, n: count }); } }
-    function newGroup(title) { var g = el('div', 'group'); g.appendChild(el('h2', null, title)); grp = el('div', 'names'); g.appendChild(grp); copy.appendChild(g); }
-    newPage();
+    function slide(title, list) {
+      var page = el('div', 'page'), copy = el('div', 'copy'), g = el('div', 'group'), names = el('div', 'names');
+      g.appendChild(el('h2', null, title)); g.appendChild(names); copy.appendChild(g); page.appendChild(copy);
+      meas.innerHTML = ''; meas.appendChild(page);
+      list.forEach(function (lines) { var en = entryEl(lines); names.appendChild(en); fitEntry(en); });
+      var fits = copy.offsetHeight <= H;
+      meas.innerHTML = '';
+      return { el: page, n: list.length, fits: fits, names: names };
+    }
+    function greedy(g) {   // fill each slide as full as it goes
+      var sizes = [], start = 0;
+      while (start < g.names.length) {
+        var n = 1;
+        while (start + n < g.names.length && slide(g.title, g.names.slice(start, start + n + 1)).fits) n++;
+        sizes.push(n); start += n;
+      }
+      return sizes;
+    }
     d.groups.forEach(function (g) {
-      newGroup(g.title);
-      g.names.forEach(function (lines) {
-        var en = entryEl(lines); grp.appendChild(en); fitEntry(en);
-        if (copy.offsetHeight > H && count > 0) {
-          grp.removeChild(en);
-          if (!grp.querySelector('.entry')) copy.removeChild(grp.parentNode);
-          closePage(); newPage(); newGroup(g.title); grp.appendChild(en); fitEntry(en);
-        }
-        count++;
-      });
+      if (!g.names.length) return;
+      var sizes = greedy(g), k = sizes.length, total = g.names.length;
+      function evenSplit(kk) { var e = [], left = total; for (var p = 0; p < kk; p++) { var c = Math.ceil(left / (kk - p)); e.push(c); left -= c; } return e; }
+      function build(plan) {
+        var res = [], at = 0;
+        for (var q = 0; q < plan.length; q++) { var sl = slide(g.title, g.names.slice(at, at + plan[q])); if (!sl.fits && plan[q] > 1) return null; res.push(sl); at += plan[q]; }
+        return res;
+      }
+      ((k > 1 && build(evenSplit(k - 1))) || build(evenSplit(k)) || build(sizes)).forEach(function (sl) { out.push({ el: sl.el, n: sl.n }); });
     });
-    closePage();
     view.removeChild(meas);
     return out;
   }
