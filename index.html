@@ -48,7 +48,8 @@
   .names { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; row-gap:2.6vh; }
   .entry { width:50%; padding:0 1.2vw; overflow:hidden; }
   .date { font-size:2.6vh; font-weight:600; letter-spacing:.32em; text-transform:uppercase; color:var(--gold); padding-bottom:1vh; }
-  .name { font-weight:700; font-size:min(3.9vh, 2.2vw); letter-spacing:.035em; text-transform:uppercase; line-height:1.15; white-space:nowrap; }
+  .name { font-weight:700; font-size:min(3.5vh, 1.95vw); letter-spacing:.035em; text-transform:uppercase; line-height:1.2; white-space:nowrap; }
+  .name.wrap { white-space:normal; text-wrap:balance; }
   .sub { color:var(--gold-soft); font-weight:600; font-size:2.5vh; letter-spacing:.28em; text-transform:uppercase; margin:.5vh 0; }
 
   .empty { color:var(--gold-soft); font-family:'Playfair Display', Georgia, serif; font-style:italic; font-size:4.4vh; }
@@ -114,11 +115,11 @@
     d.groups.forEach(function (g) {
       newGroup(g.title);
       g.names.forEach(function (lines) {
-        var en = entryEl(lines); grp.appendChild(en);
+        var en = entryEl(lines); grp.appendChild(en); fitEntry(en);
         if (copy.offsetHeight > H && count > 0) {
           grp.removeChild(en);
           if (!grp.querySelector('.entry')) copy.removeChild(grp.parentNode);
-          closePage(); newPage(); newGroup(g.title); grp.appendChild(en);
+          closePage(); newPage(); newGroup(g.title); grp.appendChild(en); fitEntry(en);
         }
         count++;
       });
@@ -127,19 +128,13 @@
     view.removeChild(meas);
     return out;
   }
-  function fitNames() {
-    var names = [].slice.call(view.querySelectorAll('.name')), base = 0, scale = 1;
-    function over(n) {
-      var cs = getComputedStyle(n.parentNode);
-      var box = n.parentNode.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+  function fitEntry(en) {   // names stay one size; a name too long for its column wraps to two lines
+    en.querySelectorAll('.name').forEach(function (n) {
+      n.classList.remove('wrap');
+      var cs = getComputedStyle(en);
+      var box = en.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
       n.style.display = 'inline-block'; var w = n.offsetWidth; n.style.display = '';
-      return box / w;
-    }
-    names.forEach(function (n) { n.style.fontSize = ''; base = parseFloat(getComputedStyle(n).fontSize); scale = Math.min(scale, over(n)); });
-    scale = Math.max(scale, 0.82);   // one size for every name, so the screen looks even
-    names.forEach(function (n) {
-      n.style.fontSize = (base * scale) + 'px';
-      var r = over(n); if (r < 1) n.style.fontSize = (base * scale * r) + 'px';
+      if (w > box) n.classList.add('wrap');
     });
   }
   function holdMs(n) { return Math.max(9000, Math.min(20000, 4000 + n * 1600)); }
@@ -162,7 +157,6 @@
     }
     pages = paginate(d);
     pages.forEach(function (p) { view.appendChild(p.el); });
-    fitNames();
     if (pages.length > 1) pages.forEach(function () { dotsEl.appendChild(el('i')); });
     requestAnimationFrame(function () { show(0); });
     if (pages.length > 1) timer = setTimeout(next, holdMs(pages[0].n));
