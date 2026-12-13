@@ -38,17 +38,18 @@
   .dots { position:fixed; bottom:12.5vh; left:0; right:0; display:flex; justify-content:center; gap:1.2vh; z-index:3; }
   .dots i { width:1.1vh; height:1.1vh; border-radius:50%; background:rgba(217,178,90,.3); transition:background .6s; }
   .dots i.on { background:var(--gold); }
-  .copy { padding:0 21vw; text-align:center; }
+  .copy { padding:0 11vw 0 20vw; text-align:center; }
 
-  .group { margin-bottom:5vh; } .group:last-child { margin-bottom:0; }
+  .group { margin-bottom:4.5vh; } .group:last-child { margin-bottom:0; }
   .group h2 { display:flex; align-items:center; justify-content:center; gap:1.4vw;
     font-family:'Playfair Display', Georgia, serif; font-style:normal; font-weight:700; letter-spacing:.02em;
-    color:var(--gold); font-size:6.8vh; margin-bottom:3.6vh; }
+    color:var(--gold); font-size:5.6vh; margin-bottom:3vh; }
   .group h2::before, .group h2::after { content:''; width:7vw; height:1px; background:rgba(217,178,90,.6); }
-  .entry { margin-bottom:3.8vh; }
+  .names { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; row-gap:2.4vh; }
+  .entry { width:50%; padding:0 1vw; }
   .date { font-size:2.6vh; font-weight:600; letter-spacing:.32em; text-transform:uppercase; color:var(--gold); padding-bottom:1vh; }
-  .name { font-weight:700; font-size:min(8vh, 5vw); letter-spacing:.04em; text-transform:uppercase; line-height:1.1; text-wrap:balance; }
-  .sub { color:var(--gold-soft); font-weight:600; font-size:3.4vh; letter-spacing:.28em; text-transform:uppercase; margin:.5vh 0; }
+  .name { font-weight:700; font-size:min(3.9vh, 2.2vw); letter-spacing:.03em; text-transform:uppercase; line-height:1.1; text-wrap:balance; }
+  .sub { color:var(--gold-soft); font-weight:600; font-size:2.5vh; letter-spacing:.28em; text-transform:uppercase; margin:.5vh 0; }
 
   .empty { color:var(--gold-soft); font-family:'Playfair Display', Georgia, serif; font-style:italic; font-size:4.4vh; }
 
@@ -108,7 +109,7 @@
     var page = null, copy = null, grp = null, count = 0;
     function newPage() { page = el('div', 'page'); copy = el('div', 'copy'); page.appendChild(copy); meas.innerHTML = ''; meas.appendChild(copy); grp = null; count = 0; }
     function closePage() { if (count) { page.appendChild(copy); out.push({ el: page, n: count }); } }
-    function newGroup(title) { grp = el('div', 'group'); grp.appendChild(el('h2', null, title)); copy.appendChild(grp); }
+    function newGroup(title) { var g = el('div', 'group'); g.appendChild(el('h2', null, title)); grp = el('div', 'names'); g.appendChild(grp); copy.appendChild(g); }
     newPage();
     d.groups.forEach(function (g) {
       newGroup(g.title);
@@ -116,7 +117,7 @@
         var en = entryEl(lines); grp.appendChild(en);
         if (copy.offsetHeight > H && count > 0) {
           grp.removeChild(en);
-          if (!grp.querySelector('.entry')) copy.removeChild(grp);
+          if (!grp.querySelector('.entry')) copy.removeChild(grp.parentNode);
           closePage(); newPage(); newGroup(g.title); grp.appendChild(en);
         }
         count++;
@@ -126,7 +127,7 @@
     view.removeChild(meas);
     return out;
   }
-  function holdMs(n) { return Math.max(8000, Math.min(16000, 3500 + n * 1800)); }
+  function holdMs(n) { return Math.max(9000, Math.min(20000, 4000 + n * 1600)); }
   function show(i) {
     pages.forEach(function (p, k) { p.el.classList.toggle('on', k === i); });
     var ds = dotsEl.children; for (var k = 0; k < ds.length; k++) ds[k].className = k === i ? 'on' : '';
