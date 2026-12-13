@@ -45,12 +45,12 @@
     font-family:'Playfair Display', Georgia, serif; font-style:normal; font-weight:700; letter-spacing:.02em;
     color:var(--gold); font-size:6.2vh; margin-bottom:4vh; }
   .group h2::before, .group h2::after { content:''; width:7vw; height:1px; background:rgba(217,178,90,.6); }
-  .names { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; row-gap:3vh; }
+  .names { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; row-gap:calc(3vh * var(--s, 1)); }
   .entry { width:50%; padding:0 1.2vw; overflow:hidden; }
   .date { font-size:2.6vh; font-weight:600; letter-spacing:.32em; text-transform:uppercase; color:var(--gold); padding-bottom:1vh; }
-  .name { font-weight:700; font-size:min(4.2vh, 2.3vw); letter-spacing:.035em; text-transform:uppercase; line-height:1.2; white-space:nowrap; }
+  .name { font-weight:700; font-size:calc(min(4.2vh, 2.3vw) * var(--s, 1)); letter-spacing:.035em; text-transform:uppercase; line-height:1.2; white-space:nowrap; }
   .name.wrap { white-space:normal; text-wrap:balance; }
-  .sub { color:var(--gold-soft); font-weight:600; font-size:2.9vh; letter-spacing:.28em; text-transform:uppercase; margin:.5vh 0; }
+  .sub { color:var(--gold-soft); font-weight:600; font-size:calc(2.9vh * var(--s, 1)); letter-spacing:.28em; text-transform:uppercase; margin:.5vh 0; }
 
   .empty { color:var(--gold-soft); font-family:'Playfair Display', Georgia, serif; font-style:italic; font-size:4.4vh; }
 
@@ -107,12 +107,18 @@
   function paginate(d) {   // each topic gets its own slides, names spread evenly across them
     var out = [], H = view.clientHeight - 8;   // leave room for the top padding
     var meas = el('div', 'measure'); view.appendChild(meas);
-    function slide(title, list) {
+    function slide(title, list, grow) {
       var page = el('div', 'page'), copy = el('div', 'copy'), g = el('div', 'group'), names = el('div', 'names');
       g.appendChild(el('h2', null, title)); g.appendChild(names); copy.appendChild(g); page.appendChild(copy);
       meas.innerHTML = ''; meas.appendChild(page);
       list.forEach(function (lines) { var en = entryEl(lines); names.appendChild(en); fitEntry(en); });
       var fits = copy.offsetHeight <= H;
+      if (fits && grow) {   // short list: make the names bigger until the slide is full
+        var lo = 1, hi = 1.45;
+        function tryS(v) { page.style.setProperty('--s', v); names.querySelectorAll('.entry').forEach(fitEntry); return copy.offsetHeight <= H * 0.94; }
+        if (tryS(hi)) lo = hi; else for (var it = 0; it < 7; it++) { var mid = (lo + hi) / 2; if (tryS(mid)) lo = mid; else hi = mid; }
+        tryS(lo);
+      }
       meas.innerHTML = '';
       return { el: page, n: list.length, fits: fits, names: names };
     }
@@ -131,7 +137,7 @@
       function evenSplit(kk) { var e = [], left = total; for (var p = 0; p < kk; p++) { var c = Math.ceil(left / (kk - p)); e.push(c); left -= c; } return e; }
       function build(plan) {
         var res = [], at = 0;
-        for (var q = 0; q < plan.length; q++) { var sl = slide(g.title, g.names.slice(at, at + plan[q])); if (!sl.fits && plan[q] > 1) return null; res.push(sl); at += plan[q]; }
+        for (var q = 0; q < plan.length; q++) { var sl = slide(g.title, g.names.slice(at, at + plan[q]), true); if (!sl.fits && plan[q] > 1) return null; res.push(sl); at += plan[q]; }
         return res;
       }
       ((k > 1 && build(evenSplit(k - 1))) || build(evenSplit(k)) || build(sizes)).forEach(function (sl) { out.push({ el: sl.el, n: sl.n }); });
