@@ -543,6 +543,26 @@ details.fix ol.steps li:first-child{border-top:0}
       </ol>
     </div>
 
+    <div class="card wide"><h3>Stream volume: the blue knobs</h3>
+      <p>The <b>blue knobs (AUX 2)</b> control what people hear on the livestream. They don't change the room, and they can't cause ringing. <b>Only the blue knobs. Don't move the sliders.</b> The stream runs about 20 seconds behind, so wait that long after each change.</p>
+      <h3 class="grp">Chad (organist) too quiet on the stream</h3>
+      <img src="img/chad-stream-knob.jpg" alt="Sound board with column 4 highlighted and its blue knob circled">
+      <ol class="steps">
+        <li>Find <b>column 4</b>. The label at the bottom says <b>Piano B</b>.</li>
+        <li>Go up that column to the <b>blue</b> knob, just under the green one. The row has a "Stream" sticker on the left.</li>
+        <li>Turn it <b>to the right</b> a little, about 12 o'clock to <b>2 o'clock</b>.</li>
+      </ol>
+      <h3 class="grp">Choir on the stream</h3>
+      <img src="img/choir-stream-knobs.jpg" alt="Sound board with columns 7 and 8 highlighted and their blue knobs circled">
+      <ol class="steps">
+        <li>Find <b>columns 7 and 8</b>. The labels say <b>Choir L</b> and <b>Choir R</b>.</li>
+        <li><b>Choir stands to sing:</b> turn <b>both</b> blue knobs right until they point straight up (<b>12 o'clock</b>).</li>
+        <li><b>Keep them lower than Chad.</b> His blue knob is at about 2 o'clock, so the choir knobs shouldn't go as far right.</li>
+        <li><b>Choir sits down:</b> turn both back to the left, to where they started. Look where they point before you turn them, so you know where to go back to.</li>
+      </ol>
+      <p class="note">Chad buried during a choir song? Turn the choir blue knobs (7 and 8) back a little to the left.</p>
+    </div>
+
     <div class="card wide"><h3>vMix stream audio</h3>
       <p>On the streaming laptop. This is the sound people hear on YouTube.</p>
       <ol class="steps">
@@ -591,7 +611,7 @@ details.fix ol.steps li:first-child{border-top:0}
       <div class="tw"><table><tr><th>Mic</th><th>Channel</th><th>Know this</th></tr>
       <tr><td>Pulpit</td><td class="k">1</td><td>Condenser. Needs the 48V light on</td></tr>
       <tr><td>Lectern</td><td class="k">2</td><td>Condenser. Needs the 48V light on. Used by many people, keep it neutral</td></tr>
-      <tr><td>Organist's mic (labeled Piano B)</td><td class="k">4</td><td>Wired mic the organist sings into. Set it like a solo mic</td></tr>
+      <tr><td>Organist's mic (labeled Piano B)</td><td class="k">4</td><td>Minister Chad Lincoln at the organ. Wired mic he sings into. Set it like a solo mic. Stream: blue knob at about 2 o'clock</td></tr>
       <tr><td>Solo L and R</td><td class="k">5, 6</td><td>Wired Shure mics for soloists</td></tr>
       <tr><td>Choir L and R</td><td class="k">7, 8</td><td>Pick up the whole choir. Mostly for the stream: keep the room fader low, send with blue AUX 2</td></tr>
       <tr><td>Sennheiser handhelds</td><td class="k">9, 10</td><td>Numbered on the bottom. 10 has yellow tape</td></tr>
@@ -661,6 +681,7 @@ const SHEET = [
     "Line up the next shot on the camera that is not live, then switch",
     "Glance at PGM and the stream every few minutes for picture and sound",
     "Stream too loud or soft: blue AUX 2 knob, not the fader",
+    "Choir stands: blue knobs 7 and 8 up to 12 o'clock, lower than Chad's (column 4). Choir sits: back down",
     "Add prayer names handed to the booth with Quick Add"
   ]},
   {title:"After service", items:[
@@ -761,7 +782,13 @@ const FIXES = [
     "Check the gain is not too hot. Press SOLO: the meter should sit around 0 and PK should only flicker.",
     "If PK stays red, back the red gain knob off."
   ]},
-  {area:"Stream", sym:"Choir too quiet on the stream", first:"Raise the choir's blue AUX 2 knobs (channels 7 and 8).", steps:[
+  {area:"Stream", sym:"Chad (organist) too quiet on the stream", first:"Turn the blue knob in column 4 (Piano B) to the right, to about 2 o'clock.", steps:[
+    "The blue knobs only change the stream, never the room, and can't cause ringing.",
+    "Don't move the slider. That changes the room.",
+    "Wait about 20 seconds. The stream runs behind. Then turn a little more if needed.",
+    "Picture and steps: Stream volume."
+  ]},
+  {area:"Stream", sym:"Choir too quiet on the stream", first:"Raise the choir's blue AUX 2 knobs (channels 7 and 8) to about 12 o'clock. Keep them lower than Chad's.", steps:[
     "Turn the PZM (13) blue AUX 2 knob up a little during songs.",
     "Pull them back down for preaching."
   ]},
@@ -884,7 +911,7 @@ const store={get(){try{return JSON.parse(localStorage.getItem("wcogic-hub-checks
 let checks=store.get();
 
 let sheetOn=0;
-const SHEET_HELP=[[/mic stays up/,"microphones"],[/^Booth roles/,"ringing"],[/^Rack power/,"power-rack"],[/TVs O/,"tvs"],[/^Proclaim|slides once|Stay one slide|Service button/,"slides"],[/[Pp]rayer/,"prayer-list"],[/birthday/,"birthdays"],[/^Sound board/,"sound-board"],[/batteries|[Hh]andheld/,"microphones"],[/^Pastor/,"pastor-sound"],[/^Singer/,"singers-sound"],[/^vMix:/,"vmix-audio"],[/^Cameras|next shot/,"cameras"],[/^Switcher|PGM/,"switcher"],[/vMix|Laptop/,"livestream"],[/AUX 2/,"vmix-audio"]];
+const SHEET_HELP=[[/^Choir stands/,"stream-volume"],[/mic stays up/,"microphones"],[/^Booth roles/,"ringing"],[/^Rack power/,"power-rack"],[/TVs O/,"tvs"],[/^Proclaim|slides once|Stay one slide|Service button/,"slides"],[/[Pp]rayer/,"prayer-list"],[/birthday/,"birthdays"],[/^Sound board/,"sound-board"],[/batteries|[Hh]andheld/,"microphones"],[/^Pastor/,"pastor-sound"],[/^Singer/,"singers-sound"],[/^vMix:/,"vmix-audio"],[/^Cameras|next shot/,"cameras"],[/^Switcher|PGM/,"switcher"],[/vMix|Laptop/,"livestream"],[/AUX 2/,"vmix-audio"]];
 function sheetCounts(){return SHEET.map((g,gi)=>[g.items.filter((_,ii)=>checks["c"+gi+"-"+ii]).length,g.items.length]);}
 function renderSheet(){
   const cts=sheetCounts();const seg=document.getElementById("sheetSeg");seg.textContent="";
@@ -958,6 +985,7 @@ const ITEMS=[
  {id:"cameras",g:"Livestream",name:"Cameras",sub:"The two Marshall cameras and the joystick controller.",img:"controller",cards:["Cameras and the AViPAS"],fix:["The wrong camera moved","A saved shot lands","Camera picture is black"],vid:["Displays, Camera, Livestream, Part 1"]},
  {id:"switcher",g:"Livestream",name:"Video switcher",sub:"The FeelWorld box that picks which picture goes online.",img:"switcher",cards:["Video switcher"],fix:["Stream shows the wrong picture","Camera picture is black"],vid:["Displays, Camera, Livestream, Part 1","Displays, Camera, Livestream, Part 3"]},
  {id:"livestream",g:"Livestream",name:"Livestream",sub:"Going live on YouTube with vMix on the Dell laptop.",ini:"Live",cards:["Livestream to YouTube"],fix:["Stream will not start","Stream shows the wrong picture","Sound in the room but none","Stream sound is too","Stream is choppy","Recording stopped","No internet"],vid:["Displays, Camera, Livestream, Part 1","Displays, Camera, Livestream, Part 2","Displays, Camera, Livestream, Part 3"]},
+ {id:"stream-volume",g:"Livestream",name:"Stream volume",sub:"Chad, the choir and anyone else louder or softer on YouTube.",ini:"Knob",cards:["Stream volume"],fix:["Chad (organist) too quiet","Choir too quiet","Stream sound is too","Sound in the room but none"],vid:["Sound System"]},
  {id:"vmix-audio",g:"Livestream",name:"vMix stream audio",sub:"Getting clean, steady sound on YouTube.",ini:"Audio",cards:["vMix stream audio"],fix:["Stream sounds echoey","Stream volume jumps","Stream distorts","Choir too quiet","Sound in the room but none","Stream sound is too"],vid:["Sound System"]},
  {id:"power-rack",g:"Power",name:"Power and amps",sub:"The rack under the desk: power switches, matrix and amplifiers.",img:"rack",cards:["Power and amp rack","TV matrix"],fix:["TVs are black","Sound in the room but none","TVs show a camera"],vid:["System Power and Matrix, Part 1","System Power and Matrix, Part 2"]},
  {id:"remotes-clock",g:"Screens",name:"Remotes and wall clock",sub:"Which remote does what, and fixing the clock's time.",img:"remotes",cards:["Remotes and the wall clock"],fix:["Wall clock is an hour off","TVs are black"],vid:[]}
@@ -980,6 +1008,7 @@ const ICON={
  slides:'<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M7 9h10M7 12.500h6M9 21l3-5 3 5"/>',
  live:'<circle cx="12" cy="12" r="2.200"/><path d="M7.800 7.800a6 6 0 0 0 0 8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 4.900a10 10 0 0 0 0 14.200M19.100 4.900a10 10 0 0 1 0 14.200"/>',
  audio:'<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+ knob:'<circle cx="12" cy="13" r="7"/><path d="M12 13l3.500-3.500M12 3v2M4.500 6l1.400 1.400M19.500 6l-1.400 1.400"/>',
  ring:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',
  streamdeck:'<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M7 8.500h2M11 8.500h2M15 8.500h2M7 12h2M11 12h2M15 12h2M7 15.500h2M11 15.500h2M15 15.500h2"/>',
  mixer:'<path d="M6 3v18M12 3v18M18 3v18"/><rect x="4" y="13" width="4" height="3.500" rx="1" fill="currentColor"/><rect x="10" y="6" width="4" height="3.500" rx="1" fill="currentColor"/><rect x="16" y="11" width="4" height="3.500" rx="1" fill="currentColor"/>',
@@ -989,7 +1018,7 @@ const ICON={
  remotes:'<rect x="8" y="2.500" width="8" height="19" rx="2.500"/><circle cx="12" cy="8" r="2"/><path d="M11 14h2M11 17.500h2"/>'};
 const GCOL={Sound:"#7a1f33",Screens:"#1f4d3f",Livestream:"#8a6420",Power:"#3a3432"};
 function glyph(it,size){return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[it.img||INI[it.ini]]+'</svg>';}
-const INI={Mic:"mic",Voice:"voice",Sing:"sing",TV:"tv",Aa:"slides",Live:"live",Audio:"audio",Ring:"ring"};
+const INI={Knob:"knob",Mic:"mic",Voice:"voice",Sing:"sing",TV:"tv",Aa:"slides",Live:"live",Audio:"audio",Ring:"ring"};
 const tilesHost=document.getElementById("itemTiles");
 ["Sound","Screens","Livestream","Power"].forEach(g=>{const panel=el("div","panel");const list=ITEMS.filter(i=>i.g===g);
   const head=el("div","phead");head.append(el("h3",null,g),el("span",null,list.length===1?"1 item":list.length+" items"));panel.append(head);const grid=el("div","icons");
