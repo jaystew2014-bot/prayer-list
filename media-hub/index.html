@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WCOGIC Media Team Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one scrolling booth manual. Sticky section bar on top, Sunday run sheet first,
+   then a searchable fix-it list, then learning, videos and links. Burgundy and gold from the church brand. */
+:root{
+  --bg:#f6f1ea; --surface:#ffffff; --ink:#2a1d20; --muted:#6f5f61; --line:#e3d9cf;
+  --accent:#7a1f33; --accent-ink:#ffffff; --gold:#9a7a3a; --soft:#f1e6e3;
+  --ok:#2f6b4a; --warn:#9a5a12;
+  --display:"Bricolage Grotesque","Arial Narrow",Arial,sans-serif;
+  --body:"Source Sans 3","Segoe UI",Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#191214; --surface:#231a1c; --ink:#f2e9e2; --muted:#b5a5a4; --line:#3b2d30;
+    --accent:#e09aa9; --accent-ink:#2a1016; --gold:#d3b272; --soft:#2e2023;
+    --ok:#7fc79e; --warn:#e5b06a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#191214; --surface:#231a1c; --ink:#f2e9e2; --muted:#b5a5a4; --line:#3b2d30;
+  --accent:#e09aa9; --accent-ink:#2a1016; --gold:#d3b272; --soft:#2e2023;
+  --ok:#7fc79e; --warn:#e5b06a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:64px}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+a{color:var(--accent)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:980px;margin:0 auto;padding:0 20px}
+
+header.top{padding:28px 0 18px}
+.eyebrow{font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(30px,6vw,44px);line-height:1.05;margin:6px 0 8px;text-wrap:balance}
+.lede{color:var(--muted);max-width:60ch;margin:0}
+
+nav.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.bar .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:8px;padding-bottom:8px}
+nav.bar a{flex:none;font-family:var(--display);font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+nav.bar a:hover{border-color:var(--accent);color:var(--accent)}
+
+section{padding:26px 0 40px}
+main>section{display:none}
+main>section.on{display:block}
+nav.bar a.brand{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+nav.bar a[aria-current="page"]{border-color:var(--accent);color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+nav.bar a.brand[aria-current="page"]{color:var(--accent-ink);box-shadow:none}
+.grp{margin:26px 0 10px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.tile{display:block;text-decoration:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:12px;padding:16px}
+.tile.main{border-left-color:var(--accent)}
+.tile:hover{border-color:var(--accent)}
+.tile b{display:block;font-family:var(--display);font-size:19px;margin-bottom:4px}
+.tile span{color:var(--muted);font-size:16px}
+.tiles.items{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));margin-top:18px}
+.tile.it{padding:0;overflow:hidden;border-left-width:1px;border-left-color:var(--line)}
+.tile.it:hover{border-color:var(--accent)}
+.tile.it .ph{height:110px;background:var(--soft) center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:30px;color:var(--accent)}
+.tile.it .tx{padding:12px 14px 14px}
+.tile.it b{font-size:18px}
+.tile.it span{font-size:15px}
+.back{font-family:var(--display);font-weight:700;text-decoration:none}
+#itemCards{display:flex;flex-direction:column;gap:14px}
+#home .rule{margin-top:26px}
+h2{font-family:var(--display);font-weight:800;font-size:26px;margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--muted);margin:0 0 16px;max-width:65ch}
+h3{font-family:var(--display);font-weight:700;font-size:17px;margin:0 0 8px}
+
+.rule{background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-top:18px}
+.rule strong{font-family:var(--display);font-size:18px}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card p{margin:0 0 8px}
+.card p:last-child{margin-bottom:0}
+
+.check{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:6px 4px;border-radius:6px;cursor:pointer}
+.check label:hover{background:var(--soft)}
+.check input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--accent);flex:none}
+.check input:checked + span{color:var(--muted);text-decoration:line-through}
+.rowtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+button{font:inherit;font-family:var(--display);font-weight:700;font-size:14px;cursor:pointer;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 12px}
+button:hover{border-color:var(--accent);color:var(--accent)}
+.count{color:var(--muted);font-variant-numeric:tabular-nums}
+
+.search{flex:1 1 240px;font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+
+.fixes{display:flex;flex-direction:column;gap:8px}
+details.fix{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--accent);border-radius:10px}
+details.fix summary{cursor:pointer;padding:12px 14px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;list-style:none}
+details.fix summary::-webkit-details-marker{display:none}
+.sym{font-family:var(--display);font-weight:700;font-size:17px;flex:1 1 260px}
+.first{flex:1 1 100%;color:var(--muted)}
+.first b{color:var(--ink)}
+.tag{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.starter{border-color:var(--warn);color:var(--warn)}
+details.fix ol{margin:0;padding:0 18px 14px 38px}
+details.fix li{margin:4px 0}
+.none{color:var(--muted);padding:12px 0}
+
+.todo{border-style:dashed}
+.todo .tag{margin-bottom:8px;display:inline-block}
+.links{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.links li{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.links li.todo{color:var(--muted)}
+.links a{font-family:var(--display);font-weight:700;text-decoration:none}
+.links a:hover{text-decoration:underline}
+.links small{display:block;color:var(--muted)}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
+a.btn{font-family:var(--display);font-weight:700;font-size:15px;text-decoration:none;padding:11px 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+a.btn:hover{border-color:var(--accent);color:var(--accent)}
+a.btn.main{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+a.btn.main:hover{color:var(--accent-ink);filter:brightness(1.1)}
+a.btn small{display:block;font-family:var(--body);font-weight:400;font-size:13px;opacity:.85}
+.months{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.names{list-style:none;margin:0;padding:0;columns:2 180px;column-gap:24px}
+.names li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);break-inside:avoid}
+.names .d{color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.gear{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;align-items:start}
+.gear .card.wide{grid-column:1/-1}
+.card img{display:block;max-width:100%;max-height:420px;border-radius:8px;margin:0 auto 12px;border:1px solid var(--line)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;align-items:start}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+td.k{font-family:var(--display);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.keys{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 10px}
+.key{font-family:var(--display);font-weight:700;font-size:14px;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--soft)}
+.sd{display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:6px;min-width:560px}
+.sd div{font-family:var(--display);font-weight:700;font-size:12px;line-height:1.15;text-align:center;padding:10px 4px;border-radius:8px;color:#fff;min-height:46px;display:flex;align-items:center;justify-content:center}
+.sd .b{background:#2b3fbf}.sd .v{background:#5b3fc4}.sd .g{background:#2f7d43}.sd .r{background:#b23a3a}.sd .y{background:#a8761a}.sd .x{background:transparent;border:1px dashed var(--line)}
+.note{color:var(--muted);font-size:15px}
+.divider{margin-top:44px;padding-top:10px;border-top:3px solid var(--gold)}
+.divider .eyebrow{margin-bottom:2px}
+.facts{margin:0;padding-left:20px}
+.facts li{margin:4px 0}
+footer{color:var(--muted);font-size:15px;padding:20px 0 48px;border-top:1px solid var(--line)}
+.wrap{max-width:760px;padding:0 16px}
+body{padding-bottom:86px;-webkit-tap-highlight-color:transparent}
+.appbar{position:sticky;top:0;z-index:6;background:var(--accent);color:var(--accent-ink)}
+.appbar .wrap{display:flex;align-items:center;gap:8px;min-height:56px}
+.backbtn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;margin-left:-8px;border-radius:50%;color:var(--accent-ink)}
+.backbtn[hidden]{display:none}
+.apptitle{display:flex;flex-direction:column;line-height:1.15;min-width:0}
+.apptitle small{font-family:var(--display);font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.apptitle b{font-family:var(--display);font-weight:800;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0)}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);padding:0 4px}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;text-decoration:none;color:var(--muted);font-family:var(--display);font-weight:700;font-size:12px}
+.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabs a[aria-current="page"]{color:var(--accent)}
+.tabs a[aria-current="page"] svg{stroke-width:2.6}
+section{padding:16px 0 24px}
+h2{font-size:22px}
+.searchbox{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:0 14px;color:var(--muted)}
+.searchbox input{flex:1;min-width:0;border:0;background:transparent;font:inherit;color:var(--ink);padding:14px 0;outline:none}
+.searchbox:focus-within{border-color:var(--accent)}
+#hqResults{margin-top:10px}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.qa{display:block;text-decoration:none;border-radius:14px;padding:14px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.qa.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.qa b{display:block;font-family:var(--display);font-size:17px;line-height:1.2}
+.qa span{font-size:14px;opacity:.85}
+#home .lede{margin:16px 0 0;font-family:var(--display);font-weight:700;color:var(--ink);font-size:18px}
+.icons{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:14px 8px}
+.ic{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);text-align:center;font-family:var(--display);font-weight:700;font-size:13px;line-height:1.2}
+.ic .sq{width:68px;height:68px;border-radius:18px;background:var(--accent) center/cover no-repeat;color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ic:active .sq{transform:scale(.95)}
+.grp{margin:20px 0 10px}
+#home .rule{margin-top:24px;border-radius:14px}
+.menu{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.menu a{display:block;padding:14px 16px;text-decoration:none;color:var(--ink);border-bottom:1px solid var(--line)}
+.menu a:last-child{border-bottom:0}
+.menu b{display:block;font-family:var(--display);font-size:17px}
+.menu span{color:var(--muted);font-size:15px}
+.card,details.fix,.links li{border-radius:14px}
+.steps{margin:12px 0 0;padding:0;list-style:none;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:10px 0 10px 44px;border-top:1px solid var(--line)}
+.steps li::before{content:counter(st);position:absolute;left:0;top:9px;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center}
+button,a.btn{min-height:44px}
+a.btn{display:inline-flex;flex-direction:column;justify-content:center}
+.check label{padding:10px 4px}
+.check input{width:24px;height:24px}
+details.fix summary{padding:14px}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:12px}
+.seg button{border:0;background:transparent;border-radius:9px;display:flex;flex-direction:column;align-items:center;gap:0;padding:6px 4px;font-size:15px}
+.seg button small{font-family:var(--body);font-weight:400;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(0,0,0,.15)}
+.prog{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.prog .bar{flex:1;height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.prog .bar i{display:block;height:100%;background:var(--ok);border-radius:99px;transition:width .2s}
+@media (prefers-reduced-motion: reduce){.prog .bar i{transition:none}}
+#prayer-list .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#prayer-list .btnrow a.main{grid-column:1/-1}
+.sub{margin-bottom:14px}
+:root{--brand:#7a1f33;--brand-ink:#ffffff}
+.appbar,.backbtn,.ic .sq,.qa.main,a.btn.main,.rule,.chip[aria-pressed="true"],.steps li::before{background-color:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.backbtn{background-color:transparent}
+#prayer-list .btnrow a:last-child{grid-column:1/-1}
+
+/* ===== look pass: heritage burgundy hero, uniform colour-coded icons ===== */
+:root{--bg:#f4eee6;--shadow:0 1px 2px rgba(60,30,30,.06),0 6px 18px rgba(60,30,30,.07)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171113;--shadow:0 1px 2px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--bg:#171113;--shadow:0 1px 2px rgba(0,0,0,.4)}
+h1,h2,h3,.apptitle b{letter-spacing:-.015em}
+body[data-view="home"] .appbar{display:none}
+main>section.on{animation:in .22s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){main>section.on{animation:none}}
+#home{padding-top:0}
+.hero{margin:0 -16px;background:var(--brand);color:#fff;border-radius:0 0 28px 28px;padding:26px 20px 22px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;right:-70px;top:-70px;width:230px;height:230px;border-radius:50%;border:1px solid rgba(214,180,110,.45);box-shadow:0 0 0 26px rgba(214,180,110,.10),0 0 0 60px rgba(214,180,110,.06)}
+.hero-in{position:relative;z-index:1}
+.hero .eyebrow{color:#e2c68e;font-size:11px}
+.hero h1{font-size:44px;line-height:.95;margin:10px 0 10px;font-weight:800}
+.hero .when{margin:0 0 16px;color:#f1dfe2;font-size:16px}
+.hero .searchbox{border:0;box-shadow:0 6px 18px rgba(0,0,0,.22);background:#fff;color:#7a6a6c}
+.hero .searchbox input{color:#2a1d20}
+.quick{margin:16px 0 6px}
+.qa{box-shadow:var(--shadow);border:0;border-radius:18px;padding:14px 14px 15px}
+.qa svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px;opacity:.9}
+.qa:not(.main) svg{color:var(--gold)}
+.panel{background:var(--surface);border-radius:20px;box-shadow:var(--shadow);padding:14px 10px 16px;margin-top:14px}
+.phead{display:flex;justify-content:space-between;align-items:baseline;padding:0 8px 12px}
+.phead h3{margin:0;font-size:19px}
+.phead span{color:var(--muted);font-size:14px}
+.ic .sq,.ihero .sq{border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.18);color:#fff;border:0}
+.ic .sq{width:64px;height:64px}
+.ic{font-family:var(--body);font-weight:600;font-size:13.500px;color:var(--ink)}
+#home .rule{background:transparent;color:var(--ink);border:1px dashed var(--gold);margin-top:18px}
+.ihero{margin:-16px -16px 6px;padding:22px 20px;background:var(--g,var(--brand)) center/cover no-repeat;color:#fff;border-radius:0 0 24px 24px}
+.ihero.photo{padding-top:96px}
+.ihero-in{display:flex;gap:14px;align-items:center}
+.ihero .sq{flex:none;width:56px;height:56px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.ihero h2{display:block!important;margin:0;font-size:26px;line-height:1.05;color:#fff}
+.ihero p{margin:4px 0 0;color:rgba(255,255,255,.88);font-size:15.500px;line-height:1.35}
+body[data-view="item"] .apptitle b{font-size:17px}
+.grp{font-family:var(--display);font-size:13px;margin:22px 4px 10px}
+.card{border:0;box-shadow:var(--shadow);border-radius:18px}
+.fixes{gap:10px}
+details.fix{border:0;border-left:0;border-radius:18px;box-shadow:var(--shadow);background:var(--surface)}
+details.fix summary{display:block;padding:14px 14px 14px 16px}
+.ftop{display:flex;align-items:flex-start;gap:8px}
+.ftop .sym{flex:1;font-size:17.500px;line-height:1.25}
+.chev{flex:none;color:var(--muted);margin-top:2px;transition:transform .15s}
+details[open] .chev{transform:rotate(180deg)}
+.first{display:block;margin-top:10px;background:var(--soft);border-radius:12px;padding:9px 12px;color:var(--ink);font-size:16px;line-height:1.4}
+.first b{display:block;font-family:var(--display);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--gold)}
+details.fix ol.steps{margin:0;padding:0 16px 10px}
+details.fix ol.steps li{margin:0}
+details.fix ol.steps li:first-child{border-top:0}
+.steps li::before{width:26px;height:26px;font-size:13px;top:10px}
+.steps li{padding-left:38px}
+.chip,.months button{border-radius:999px;padding:8px 14px}
+.search{border-radius:14px;padding:13px 14px}
+.tabs{box-shadow:0 -4px 16px rgba(0,0,0,.06);border-top:0}
+.tabs a{font-family:var(--body);font-weight:600;font-size:12px;gap:3px}
+.tabs svg{box-sizing:content-box;padding:4px 16px;border-radius:999px}
+.tabs a[aria-current="page"] svg{background:var(--soft)}
+.menu{border:0;box-shadow:var(--shadow);border-radius:18px}
+.seg{border-radius:14px}
+.seg button{min-height:0}
+.links li{border:0;box-shadow:var(--shadow)}
+.sub{font-size:16px}
+.check li{display:flex;align-items:flex-start;gap:6px}
+.check li label{flex:1;min-width:0}
+.how{flex:none;margin-top:9px;font-family:var(--display);font-weight:700;font-size:12px;text-decoration:none;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:3px 10px}
+.ffoot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 16px 14px}
+.chiplink{font-family:var(--display);font-weight:700;font-size:13px;text-decoration:none;color:var(--accent);background:var(--soft);border-radius:999px;padding:6px 12px}
+@media (max-width:640px){
+  .split{display:flex;flex-direction:column;align-items:stretch}
+  .split>img:first-child,.split>div:first-child:has(>img){order:2}
+  .sd{min-width:0;display:flex;flex-wrap:wrap}
+  .sd div{min-height:0;padding:8px 10px;font-size:13px}
+  .sd .x{display:none}
+}
+</style>
+</head>
+<body>
+<header class="appbar"><div class="wrap">
+  <a class="backbtn" id="backBtn" href="#home" aria-label="Back to home"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="apptitle"><small>WCOGIC Media Team</small><b id="appTitle">Hub</b></div>
+</div></header>
+<nav class="tabs" aria-label="Main"><div class="wrap">
+  <a href="#home" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg><span>Home</span></a>
+  <a href="#run-sheet" data-tab="run-sheet"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Sunday</span></a>
+  <a href="#fix-it" data-tab="fix-it"><svg viewBox="0 0 24 24"><path d="M14 6a4 4 0 0 0 5 5l-9 9a2 2 0 0 1-3-3l9-9a4 4 0 0 0-2-2z"/></svg><span>Fix it</span></a>
+  <a href="#prayer-list" data-tab="prayer-list"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.500-7 10-7 10z"/></svg><span>Prayer</span></a>
+  <a href="#more" data-tab="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>More</span></a>
+</div></nav>
+
+<main class="wrap">
+
+<section id="home">
+  <div class="hero">
+    <div class="hero-in">
+      <div class="eyebrow">Whitehouse Church of God in Christ</div>
+      <h1>Media Team<br>Hub</h1>
+      <p class="when" id="when"></p>
+      <label class="searchbox" for="hq"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/></svg>
+        <input id="hq" type="search" placeholder="What's wrong? Try: no sound, echo" autocomplete="off"></label>
+    </div>
+  </div>
+  <div class="fixes" id="hqResults"></div>
+  <div id="homeBody">
+    <div class="quick">
+      <a class="qa main" href="#run-sheet"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><b>Sunday run sheet</b><span id="homeSheet">In the booth by 10:45 AM</span></a>
+      <a class="qa" href="https://jaystew2014-bot.github.io/prayer-list/staff.html" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><b>Add a prayer name</b><span>Opens Quick Add</span></a>
+    </div>
+    <div id="itemTiles"></div>
+    <div class="rule"><strong>Service keeps going.</strong><span>Fix it quietly, try the first check, then get help from Jaylon Stewart.</span></div>
+  </div>
+</section>
+
+<section id="more">
+  <div class="menu">
+    <a href="#videos"><b>Training videos</b><span>The six install walkthroughs</span></a>
+    <a href="#birthdays"><b>Birthdays and anniversaries</b><span>The list by month</span></a>
+    <a href="#quick-links"><b>Links and manuals</b><span>Sheets, docs, Canva deck, manuals</span></a>
+    <a href="#shirt-sale"><b>Shirt sale</b><span>What to tell members who ask</span></a>
+  </div>
+  <p class="note" style="margin-top:18px">Something missing or wrong? Tell Jaylon Stewart and it gets added.</p>
+</section>
+
+<section id="item">
+  <div class="ihero" id="itemHero"><div class="ihero-in"><span class="sq" id="itemIcon"></span><div><h2 id="itemTitle"></h2><p id="itemSub"></p></div></div></div>
+  <h3 class="grp">Something wrong?</h3>
+  <div class="fixes" id="itemFixes"></div>
+  <h3 class="grp">How it works</h3>
+  <div id="itemCards"></div>
+  <h3 class="grp">Watch and read</h3>
+  <div class="btnrow" id="itemMore"></div>
+</section>
+
+<section id="run-sheet">
+  <h2>Sunday run sheet</h2>
+  <p class="sub">In the booth by 10:45 AM. Worship starts at 11:15 AM.</p>
+  <div class="seg" id="sheetSeg" role="tablist"></div>
+  <div class="prog"><div class="bar"><i id="progFill"></i></div><span class="count" id="count"></span></div>
+  <div id="sheet"></div>
+  <p style="margin-top:14px"><button id="reset" type="button">Clear all check marks</button> <span class="note">Check marks save on this phone only.</span></p>
+</section>
+
+<section id="prayer-list">
+  <h2>Sick and prayer list</h2>
+  <p class="sub">These names scroll on the TVs through Proclaim. Use Quick Add when a name is handed to the booth.</p>
+  <div class="btnrow">
+    <a class="btn main" href="https://jaystew2014-bot.github.io/prayer-list/staff.html" target="_blank" rel="noopener">Media team Quick Add<small>Add a name from the booth</small></a>
+    <a class="btn" href="https://jaystew2014-bot.github.io/prayer-list/" target="_blank" rel="noopener">TV screen<small>The scroll Proclaim shows</small></a>
+    <a class="btn" href="https://docs.google.com/spreadsheets/d/1-2ivf7Ktl4aBnHc3KI1qGDqTdmbFV6pcq-Ans0pKtho/edit#gid=164079894" target="_blank" rel="noopener">All responses and approve<small>Google Sheet</small></a>
+    <a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLScvFItH71DoGNwsTL-VcsrpPPvo17uhAHuft-0S1sn8ct3dlA/viewform" target="_blank" rel="noopener">Prayer request form<small>What members fill out</small></a>
+  </div>
+  <div class="cols">
+    <div class="card"><h3>How a name gets on screen</h3><p>A request comes in from the form or Quick Add and lands in the sheet. Once it is approved in the responses tab, it joins the scroll.</p><p>In the responses tab, green means on screen, yellow means waiting for approval, gray means expired.</p></div>
+    <div class="card"><h3>Before service</h3><p>Open the Prayer Hub tab of the sheet. It shows what is new this week, what is waiting for approval, and how many names are on screen this Sunday.</p><p>It also gives the Proclaim slide time. Set the Web Page item in Proclaim to that number so the whole list has time to scroll.</p></div>
+  </div>
+</section>
+
+<section id="birthdays">
+  <h2>Birthdays and anniversaries</h2>
+  <p class="sub">The list lives in the church's Canva deck. Ask Jaylon Stewart for access.</p>
+  <div class="months" id="months"></div>
+  <div class="cols" id="bday"></div>
+</section>
+
+<section id="fix-it">
+  <h2>Fix it</h2>
+  <p class="sub">Find the problem and do the first check. Tap it for the full steps.</p>
+  <div class="rowtools">
+    <input class="search" id="q" type="search" placeholder="Search: no sound, black screen, stream…" aria-label="Search problems">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="fixes" id="fixes"></div>
+</section>
+
+<section id="booth">
+  <h2>Equipment</h2>
+  <p class="sub">Pick a piece of equipment. Built from photos of the booth and the installer's 2023 training videos.</p>
+    <div class="gear" id="gear">
+
+    <div class="card wide"><h3>Stream Deck: the one-touch buttons</h3>
+      <div><img src="img/streamdeck.jpg" alt="Stream Deck with labeled buttons" style="max-height:300px">
+      <div><p>Most of Sunday runs from here. Page 1 layout:</p>
+      <div class="tw"><div class="sd">
+        <div class="b">Prev Slide</div><div class="b">Next Slide</div><div class="x"></div><div class="b">Service</div><div class="b">Pre Service</div><div class="x"></div><div class="x"></div>
+        <div class="v">Show Text</div><div class="v">No Text</div><div class="v">Blank</div><div class="v">Logo</div><div class="v">Floating Amens</div><div class="v">Amen</div><div class="v">Hallelujah</div>
+        <div class="g">Left TV On</div><div class="g">Right TV On</div><div class="g">Back TV On</div><div class="x"></div><div class="r">Left TV Off</div><div class="r">Right TV Off</div><div class="r">Back TV Off</div>
+        <div class="g">Proclaim On Air</div><div class="r">Proclaim Off Air</div><div class="x"></div><div class="y">vMix Stream On/Off</div><div class="x"></div><div class="g">All TVs On</div><div class="r">All TVs Off</div>
+      </div></div>
+      <p class="note">Blue moves through Proclaim. Purple puts a quick screen up. Green turns things on, red turns them off. Yellow starts and stops the livestream.</p></div></div>
+    </div>
+
+    <div class="card wide"><h3>Cameras and the AViPAS controller</h3>
+      <div class="split"><div><img src="img/controller.jpg" alt="AViPAS camera controller"><img src="img/backwall.jpg" alt="Camera 1 on the back wall under the TV and clock"></div>
+      <div>
+      <p>Two Marshall cameras. <b>Camera 1</b> is on the back wall under the TV. <b>Camera 2</b> is beside the exit sign.</p>
+      <p>To recall a saved shot:</p>
+      <div class="keys"><span class="key">CAM 1</span>then<span class="key">CALL</span><span class="key">1</span><span class="key">ENTER</span></div>
+      <div class="split">
+      <div class="tw"><table><tr><th>Camera 1</th><th>Saved shot</th></tr>
+        <tr><td class="k">Call 1</td><td>Pulpit, speaker close-up</td></tr><tr><td class="k">Call 2</td><td>Choir stand</td></tr><tr><td class="k">Call 3</td><td>Lectern, announcements</td></tr><tr><td class="k">Call 4</td><td>Choir stand and floor, wide</td></tr><tr><td class="k">Call 5</td><td>Baptism area</td></tr><tr><td class="k">Call 6</td><td>Organ and drums</td></tr><tr><td class="k">Call 7</td><td>Full church</td></tr></table></div>
+      <div class="tw"><table><tr><th>Camera 2</th><th>Saved shot</th></tr>
+        <tr><td class="k">Call 1</td><td>Left and right sanctuary</td></tr><tr><td class="k">Call 2</td><td>Left sanctuary</td></tr><tr><td class="k">Call 3</td><td>Right sanctuary</td></tr><tr><td class="k">Call 4</td><td>Lectern from the rear</td></tr><tr><td class="k">Call 5</td><td>Pastor, organ and drums</td></tr><tr><td class="k">Call 6</td><td>Choir stand</td></tr></table></div>
+      </div>
+      <p><b>Before switching live:</b> switch away from a camera before moving it. Let it stop, check framing and focus, then go live.</p>
+      <p><b>Pick the camera first.</b> The controller moves whichever CAM button is lit, which is not always the one you are looking at.</p>
+      <p><b>Saving a shot:</b> frame it with the joystick and zoom rocker, then <span class="key">PRESET</span> <span class="key">number</span> <span class="key">ENTER</span>. It saves the position and the camera settings. Update the card if you change one.</p>
+      <p class="note">The Marshall remote also moves the cameras if the controller is down. Keep ceiling lights and fans out of the shot where you can.</p>
+      </div></div>
+    </div>
+
+    <div class="card wide"><h3>Pastor's mic and stream sound</h3>
+      <div class="split"><div>
+      <p>The Nov 22, 2026 stream had the pastor clear enough to follow, but <b>muddy</b> (too much low-mid boom), <b>dull</b> (not enough crispness), with <b>big volume jumps</b> when he stepped back or leaned in. These settings fix most of it. Set them once, with the pastor preaching at full volume, during rehearsal or the first song.</p>
+      <h3>Channel 1, Pulpit</h3>
+      <ol class="facts">
+        <li><b>Gain (red knob):</b> press channel 1 <b>SOLO</b> and watch the meter on the right. Turn the gain until his loud preaching sits around <b>0</b> and the red <b>PK</b> light only flickers now and then. Release SOLO.</li>
+        <li><b>100 Hz button</b> next to the gain: <b>in</b>. Cuts rumble and close-up boom.</li>
+        <li><b>MF, the middle EQ pair:</b> frequency knob to about <b>250 to 300 Hz</b>, gain knob to <b>about -3</b>. Clears the mud.</li>
+        <li><b>HF, top EQ knob:</b> about <b>+2</b>. A little crispness. No more, or the room rings.</li>
+        <li><b>LF:</b> flat, straight up.</li>
+        <li><b>FX, purple knob:</b> all the way <b>down</b>. Reverb on a preaching mic makes it muddy, especially online.</li>
+      </ol>
+      </div><div>
+      <h3>The stream mix, blue AUX 2</h3>
+      <ul class="facts">
+        <li><b>Pulpit</b> has the highest blue AUX 2 send on the board.</li>
+        <li>Choir (7, 8), piano (3) and the <b>PZM</b> (13, the room mic) sit well below it, for atmosphere only.</li>
+        <li><b>Stream</b> master knob on the right: in vMix, the meter should peak around <b>-10 to -6</b>, never red.</li>
+      </ul>
+      <h3>Even out the volume in vMix</h3>
+      <p>The board has no compressor, but vMix does. Open the audio settings for the input that carries the board's sound, turn on <b>Compressor</b>, ratio about <b>3:1</b>, threshold set so it only works when the pastor gets loud. Leave it on every Sunday.</p>
+      <h3>Best upgrade</h3>
+      <p>A thin over-the-ear <b>headset mic</b> on a wireless channel (Cordless A or B, 15 or 16) keeps the same distance from his mouth when he moves. Use the same EQ settings on that channel.</p>
+      <p class="note">These are small EQ touches, in line with the installer's settings. If a knob is already far from these, ask Jaylon Stewart before changing it.</p>
+      </div></div>
+    </div>
+
+    <div class="card"><h3>Video switcher: FeelWorld LivePro L1</h3>
+      <img src="img/switcher.jpg" alt="LivePro L1 switcher in front of the streaming laptop">
+      <p>Picks which picture goes to the stream. It does not change the TVs in the room.</p>
+      <div class="tw"><table><tr><th>Button</th><th>Source</th></tr><tr><td class="k">1</td><td>Camera 1</td></tr><tr><td class="k">2</td><td>Camera 2</td></tr><tr><td class="k">3</td><td>Proclaim slides</td></tr><tr><td class="k">4</td><td>Empty</td></tr></table></div>
+      <p>The button lit <b>red</b> is live. On the monitor, <b>PGM</b> on the right is what people online see. <b>PST</b> on the left is what is lined up next.</p>
+      <p class="note">One controller moves the cameras, the other picks which one is live. Line up the shot on the camera that is not red, then switch.</p>
+    </div>
+
+    <div class="card"><h3>Livestream to YouTube: vMix on the Dell laptop</h3>
+      <p>The switcher feeds the laptop by USB. vMix sends it out. The laptop is wired to the internet through its adapter, not Wi-Fi.</p>
+      <ul class="facts">
+        <li>Open vMix and load the saved church preset. It holds the camera input, logo and stream settings.</li>
+        <li>Set the title and description for today's service.</li>
+        <li>Press <b>vMix Stream On/Off</b> on the Stream Deck. The stream button in vMix turns yellow while it connects.</li>
+        <li>YouTube Studio shows "Connect your encoder" until vMix is sending.</li>
+        <li>vMix can also record to the laptop as MP4. Recordings land in the Videos folder.</li>
+        <li>If copyrighted music will be in the service, say in the description that we do not own the rights.</li>
+      </ul>
+      <p class="note">We stream to YouTube only. The 2023 videos show Facebook, but the vMix steps are the same.</p>
+    </div>
+
+    <div class="card wide"><h3>Sound board: Soundcraft FX16ii</h3>
+      <div class="split"><img src="img/mixer.jpg" alt="Soundcraft FX16ii with channel labels">
+      <div>
+      <div class="tw"><table><tr><th>Ch</th><th>What</th><th>Ch</th><th>What</th></tr>
+        <tr><td class="k">1</td><td>Pulpit</td><td class="k">9</td><td>New handheld 9</td></tr>
+        <tr><td class="k">2</td><td>Lectern</td><td class="k">10</td><td>New handheld 10 (yellow)</td></tr>
+        <tr><td class="k">3</td><td>Piano A</td><td class="k">11</td><td>Open</td></tr>
+        <tr><td class="k">4</td><td>Piano B: organist's singing mic (wired)</td><td class="k">12</td><td>Open</td></tr>
+        <tr><td class="k">5</td><td>Solo L, wired Shure for soloists</td><td class="k">13</td><td>PZM, stream only</td></tr>
+        <tr><td class="k">6</td><td>Solo R, wired Shure for soloists</td><td class="k">14</td><td>PC / Aux</td></tr>
+        <tr><td class="k">7</td><td>Choir L, picks up the whole choir</td><td class="k">15</td><td>Cordless A (red)</td></tr>
+        <tr><td class="k">8</td><td>Choir R, picks up the whole choir</td><td class="k">16</td><td>Cordless B (blue)</td></tr></table></div>
+      <ul class="facts">
+        <li><b>Yellow faders</b> are the main mix. Keep them at 0. The system is mono, so leave every pan knob straight up.</li>
+        <li><b>White fader</b> is that mic's volume in the room. Aim to mix around 0.</li>
+        <li><b>Red gain knob</b> at the top is set once per mic. Do not use it as a volume knob.</li>
+        <li><b>48V buttons</b> at the top must stay on, red light lit. The pulpit and lectern condenser mics (CH 1 to 8 button) and the PZM on 13 (CH 9 to 16 button) will not work without it.</li>
+        <li><b>Green AUX 1</b> sends a mic to the stage monitors. <b>Blue AUX 2</b> sends it to the stream. Their master knobs on the right are labeled Mon. and Stream.</li>
+        <li>Mics are set so the room fader does not change the stream. To change the stream, use the blue knob. PC / Aux is the exception and follows its fader everywhere.</li>
+        <li><b>EQ knobs</b> were tuned by the installer. Small touches only. If one is cranked, something else is wrong.</li>
+        <li><b>Solo</b> sends a channel to the headphones and the meter so you can find which mic is making a noise.</li>
+      </ul></div></div>
+    </div>
+
+    <div class="card"><h3>TV matrix: Hall 4x4 switch</h3>
+      <p>Decides which source shows on which set of TVs. Use its remote pointed at the small sensor. No need to reach into the rack.</p>
+      <div class="split">
+      <div class="tw"><table><tr><th>Output</th><th>Goes to</th></tr><tr><td class="k">1</td><td>Front TVs, main house</td></tr><tr><td class="k">2</td><td>Back wall TV, stage view</td></tr><tr><td class="k">3</td><td>Foyer</td></tr><tr><td class="k">4</td><td>Fellowship hall</td></tr></table></div>
+      <div class="tw"><table><tr><th>Input</th><th>Source</th></tr><tr><td class="k">1</td><td>Booth PC, Proclaim</td></tr><tr><td class="k">2</td><td>Raspberry Pi signage</td></tr><tr><td class="k">3</td><td>Back wall camera</td></tr><tr><td class="k">4</td><td>Apple TV</td></tr></table></div>
+      </div>
+      <p>Normal Sunday: output 1 stays on input 1. The fellowship hall usually gets the camera for overflow.</p>
+    </div>
+
+    <div class="card"><h3>Power and amp rack</h3>
+      <img src="img/rack.jpg" alt="Equipment rack with matrix, Furman power, and amplifiers">
+      <p>Top to bottom: Hall matrix, Furman M-8S power sequencer, SignalFlex power strip, then the amplifiers.</p>
+      <p>The <b>Furman</b> switch turns on the sound system. The <b>SignalFlex</b> switch turns on video.</p>
+      <p>The amps (main speakers, monitors, fellowship hall) are set. Leave their knobs alone.</p>
+    </div>
+
+    <div class="card"><h3>Proclaim on the booth PC</h3>
+      <p>Runs the TVs. Each presentation has four parts: Pre-Service Loop, Warm-Up, Service, Post-Service Loop.</p>
+      <ul class="facts"><li>Nothing shows until you are On Air.</li><li>Quick screens on the right side: Logo (F11), Blank (F10), Amen (F4), Hallelujah, Praise the Lord, No Text.</li><li>The Stream Deck does all of this without touching the mouse.</li><li>Other screens in the building run on a separate signage player, not Proclaim.</li></ul>
+    </div>
+
+    <div class="card"><h3>Remotes and the wall clock</h3>
+      <img src="img/remotes.jpg" alt="HIT-U TV remote and Marshall camera remote">
+      <ul class="facts"><li><b>Samsung</b> remote runs all the sanctuary TVs. Use it if a Stream Deck TV button does not work.</li><li><b>HIT-U</b> remote runs the foyer TV.</li><li><b>Marshall</b> remote is the backup camera control.</li><li><b>Clock remote</b> runs the blue GPS clock under the back TV. It sets itself by satellite but does <b>not</b> change for daylight saving time.</li><li>To fix the hour: press the globe button until the time is right (each press moves it half an hour), then RET.</li><li>CD SET starts a countdown, ST counts up, DIM changes brightness.</li></ul>
+    </div>
+
+    <div class="card wide"><h3>Singers and choir sound</h3>
+      <p>On the Soundcraft FX16ii. Do steps 1 to 6 before service, then 7 to 9 while they sing.</p>
+      <div class="tw"><table><tr><th>Ch</th><th>What</th><th>Ch</th><th>What</th></tr>
+        <tr><td class="k">1</td><td>Pulpit</td><td class="k">9, 10</td><td>Handheld</td></tr>
+        <tr><td class="k">2</td><td>Lectern</td><td class="k">13</td><td>PZM, stream only</td></tr>
+        <tr><td class="k">3</td><td>Piano</td><td class="k">14</td><td>PC / Aux</td></tr>
+        <tr><td class="k">4</td><td>Organist singing (labeled Piano B)</td><td></td><td></td></tr>
+        <tr><td class="k">5, 6</td><td>Solo L, R</td><td class="k">15, 16</td><td>Cordless A, B</td></tr>
+        <tr><td class="k">7, 8</td><td>Choir L, R</td><td></td><td></td></tr></table></div>
+      <ol class="steps">
+        <li><b>Set gain first.</b> Press SOLO on the channel. Have them sing their loudest part. Turn the red gain knob until the meter bounces around 0 and PK only flickers. If PK stays red, back off.</li>
+        <li><b>100 Hz button.</b> In on every voice mic (1, 2, 4, 5 to 10, 15, 16). Out on piano (3) and PC / Aux (14).</li>
+        <li><b>Solo and handheld EQ.</b> MF at about 300 Hz, cut to -2. HF +2. LF flat.</li>
+        <li><b>Choir EQ (7, 8).</b> MF at 250 to 400 Hz, cut to -3. HF +2 to +3. LF flat.</li>
+        <li><b>Piano (3).</b> Leave the EQ flat unless it sounds boomy. Channel 4 is the organist's singing mic: set it like a solo mic.</li>
+        <li><b>Reverb.</b> Lexicon on Vocal Plate or Small Hall. A little purple FX on singers and choir only. FX stays at zero on preaching and announcement mics. Send the FX return to AUX 2 (stream), not AUX 1 (monitors).</li>
+        <li><b>Monitors, green AUX 1.</b> Only as loud as the singers need. If someone can't hear, turn up only their own voice in the monitor.</li>
+        <li><b>Stream, blue AUX 2.</b> During songs, turn the choir knobs and the PZM (13) up a little. Pull them back down for preaching.</li>
+        <li><b>Faders.</b> Release SOLO, bring the fader up to the 0 mark, and ride it from there.</li>
+        <li><b>Tell the singers.</b> Hold the mic 1 to 3 inches from the mouth, point it at the mouth, never cup the top, and pull back slightly on big notes.</li>
+      </ol>
+    </div>
+
+    <div class="card wide"><h3>vMix stream audio</h3>
+      <p>On the streaming laptop. This is the sound people hear on YouTube.</p>
+      <ol class="steps">
+        <li><b>Open the Audio Mixer</b> at the bottom of vMix. Find the board input (it may be named after the audio interface or "USB Audio"), any cameras, and Master.</li>
+        <li><b>Camera audio off.</b> Turn off audio on every camera input. Camera mics sound echoey and doubled.</li>
+        <li><b>AFV off on the board input.</b> AFV means audio follows video. Off keeps the board live on every camera.</li>
+        <li><b>Gain.</b> Click the gear on the board input. Set Gain until the loudest moments peak around -10 to -6.</li>
+        <li><b>Compressor on.</b> Same settings window. Threshold about -20, ratio 3:1. This evens out loud preaching and soft singing for people at home.</li>
+        <li><b>Board fader at 100</b> (0 dB). Use gain for level and the fader for small rides.</li>
+        <li><b>Listen on headphones.</b> Plug them into the laptop and click the headphone (H) button on the board input. That is exactly what YouTube hears. Trust the headphones, not the room.</li>
+        <li><b>During service.</b> Master should peak -10 to -6 and never hit red. Too quiet: raise gain a little. Too loud: lower the board fader a touch.</li>
+      </ol>
+      <p class="note">Button names may differ slightly by vMix version.</p>
+    </div>
+
+    <div class="card"><h3>Sanctuary and foyer TVs</h3>
+      <ul class="facts"><li>Three sanctuary TVs: left and right up front, and one on the back wall for the people on stage.</li><li>Turn them on and off from the Stream Deck: Left TV, Right TV, Back TV, or All TVs.</li><li>The <b>Samsung</b> remote runs all the sanctuary TVs if a button does not work. The <b>HIT-U</b> remote runs the foyer TV.</li><li>What they show comes from Proclaim on the booth PC, sent through the TV matrix in the rack.</li><li>A TV that is on but black usually means Proclaim is not On Air.</li></ul>
+    </div>
+
+    <div class="card wide"><h3>Feedback and ringing</h3>
+      <p>A ring is a mic picking up its own sound from a speaker or monitor, over and over, until one note howls. Only mics that play in the room can ring. The PZM goes to the stream only, so it is never the cause.</p>
+      <h3 class="grp">Most likely causes in our room</h3>
+      <ol class="steps">
+        <li><b>A mic left up.</b> Someone sat down and their mic stayed open. This is the most common one.</li>
+        <li><b>Pulpit or lectern.</b> Both are condenser mics, the most sensitive in the room. They pick up the whole front, speakers included.</li>
+        <li><b>Monitors too loud.</b> Green AUX 1 turned up high on a mic feeds the stage speaker right back into it.</li>
+        <li><b>Gain or HF too high.</b> A hot red gain knob, or the top EQ knob past +2.</li>
+        <li><b>How the mic is held.</b> Pointed at a monitor or speaker, held down at the waist, or cupped at the top.</li>
+        <li><b>Reverb in the monitors.</b> The purple FX return should go to AUX 2 (stream), never AUX 1.</li>
+      </ol>
+      <h3 class="grp">Listen to the pitch</h3>
+      <ul class="facts"><li><b>Low howl or hum:</b> monitors, or the low-mid (MF) range.</li><li><b>High squeal:</b> too much HF, or a mic pointed at a speaker.</li></ul>
+      <h3 class="grp">Find it fast</h3>
+      <ul class="facts"><li>Pull faders down one at a time, pulpit and lectern first, until it stops.</li><li>Or press SOLO on each channel and watch the meter.</li></ul>
+      <h3 class="grp">Keep it from happening</h3>
+      <ul class="facts">
+        <li><b>Mute when they sit down.</b> The red MUTE keeps the fader where it was, so the level is ready next time.</li>
+        <li><b>Only one of pulpit and lectern open.</b> Two condensers open together ring easier and sound hollow.</li>
+        <li><b>One person owns sound.</b> If two are in the booth, one runs slides and cameras, the other only watches the board.</li>
+        <li><b>Mark channels 1 and 2</b> with bright tape so the two condensers stand out.</li>
+        <li><b>Choir mics are for the stream.</b> They make little difference in the room, so keep their faders low and send them with blue AUX 2.</li>
+      </ul>
+    </div>
+
+    <div class="card"><h3>Microphones</h3>
+      <div class="tw"><table><tr><th>Mic</th><th>Channel</th><th>Know this</th></tr>
+      <tr><td>Pulpit</td><td class="k">1</td><td>Condenser. Needs the 48V light on</td></tr>
+      <tr><td>Lectern</td><td class="k">2</td><td>Condenser. Needs the 48V light on. Used by many people, keep it neutral</td></tr>
+      <tr><td>Organist's mic (labeled Piano B)</td><td class="k">4</td><td>Wired mic the organist sings into. Set it like a solo mic</td></tr>
+      <tr><td>Solo L and R</td><td class="k">5, 6</td><td>Wired Shure mics for soloists</td></tr>
+      <tr><td>Choir L and R</td><td class="k">7, 8</td><td>Pick up the whole choir. Mostly for the stream: keep the room fader low, send with blue AUX 2</td></tr>
+      <tr><td>Sennheiser handhelds</td><td class="k">9, 10</td><td>Numbered on the bottom. 10 has yellow tape</td></tr>
+      <tr><td>PZM</td><td class="k">13</td><td>Stream only, not in the room. Fader stays down, blue AUX 2 sends it. Needs 48V</td></tr>
+      <tr><td>Cordless A and B</td><td class="k">15, 16</td><td>A is red, B is blue</td></tr></table></div>
+      <ul class="facts"><li><b>Only the person talking has a mic up.</b> When someone sits down, press their red MUTE. Mute keeps the fader where it was, so their level is ready next time. Pulpit and lectern matter most: they are condensers and pick up the whole front.</li><li>Handhelds have a switch on the body. Check it and the battery first.</li><li>Fresh batteries before service. Switch them off afterward.</li><li>Piano A and B are on channels 3 and 4.</li></ul>
+    </div>
+
+    <div class="card"><h3>How Sunday flows through it all</h3>
+      <ul class="facts"><li>Announcements come from the church form into the Church Announcements doc and onto slides.</li><li>Prayer names come from the form into the sheet, and approved names scroll in Proclaim.</li><li>Birthday and anniversary slides change on the first Sunday.</li><li>The full sermon goes on YouTube, and clips from it go on Facebook during the week. A clean recording with clear stream sound is what makes that possible.</li></ul>
+    </div>
+
+  </div>
+</section>
+
+<section id="videos">
+  <h2>Videos</h2>
+  <p class="sub">Recorded at the 2023 install. They show Facebook and no Stream Deck, so follow this app where they differ.</p>
+  <div class="cols" id="videoCards"></div>
+</section>
+
+<section id="quick-links">
+  <h2>Links and manuals</h2>
+  <p class="sub">Everything the booth opens on a Sunday.</p>
+  <ul class="links" id="linkList"></ul>
+</section>
+
+<section id="shirt-sale">
+  <div class="eyebrow">Around the church, not booth tech</div>
+  <h2>Whitehouse COGIC Shirt Sale</h2>
+  <p class="sub">Members will ask the media team about this. Here is what to tell them.</p>
+  <div class="cols">
+    <div class="card"><h3>What is for sale</h3><ul class="facts"><li>Two designs: "Whitehouse – A Pillar in the Community" and "Emmanuel – We Worship You"</li><li>Short-sleeve tees, crewnecks and hoodies</li><li>Multiple colors</li></ul></div>
+    <div class="card"><h3>How to order</h3><ul class="facts"><li>Scan the QR code on the screen, or use the order link sent by social media and email</li><li>Paper order forms: see Jaylon Stewart or Jasmine Bowie</li><li>Orders close Sunday, December 27</li></ul></div>
+    <div class="card"><h3>Payment</h3><ul class="facts"><li>Due when the order is placed</li><li>PayPal, Venmo, Cash App, Zelle, or cash or check at church</li><li>Only shirts that are ordered get made, so there are no extras</li></ul></div>
+    <div class="card todo"><span class="tag starter">To add</span><h3>Order link</h3><p>The online order form link goes here.</p></div>
+  </div>
+</section>
+
+
+</main>
+
+<script>
+/* ===== CONTENT: everything on the page comes from these lists ===== */
+const SHEET = [
+  {title:"Before service", items:[
+    "Rack power on: Furman for sound, SignalFlex for video",
+    "Stream Deck: All TVs On",
+    "Proclaim: open today's presentation, press Pre Service, then Proclaim On Air",
+    "Click through the slides once: announcements, songs, scripture",
+    "Prayer list scrolling with this week's names, slide time set from the Prayer Hub tab",
+    "First Sunday: birthday and anniversary slides switched to the new month",
+    "Sound board: both 48V lights on, yellow faders at 0",
+    "Booth roles: one person on sound, one on slides and cameras",
+    "Pastor's mic: channel 1 100 Hz button in, gain checked at preaching volume, purple FX all the way down",
+    "Singer mics: gain set with SOLO at their loudest, 100 Hz in, FX only on singers",
+    "vMix: camera audio off, AFV off on board, compressor on, Master peaking -10 to -6",
+    "Fresh batteries in handhelds 9 and 10 and Cordless A and B, then a sound check",
+    "Cameras: recall a few shots on each to make sure they land",
+    "Laptop: vMix open with the saved preset, title and description set",
+    "Switcher: starting shot on red. Then vMix Stream On and check YouTube shows it live with sound"
+  ]},
+  {title:"During service", items:[
+    "Stream Deck Service button when worship starts",
+    "Stay one slide ahead: know what comes next",
+    "Every time someone new talks or a song ends: only that person's mic stays up. Mute the rest",
+    "Line up the next shot on the camera that is not live, then switch",
+    "Glance at PGM and the stream every few minutes for picture and sound",
+    "Stream too loud or soft: blue AUX 2 knob, not the fader",
+    "Add prayer names handed to the booth with Quick Add"
+  ]},
+  {title:"After service", items:[
+    "vMix Stream Off after the benediction, and stop any recording",
+    "Proclaim Off Air",
+    "Stream Deck: All TVs Off",
+    "Handheld mics switched off, batteries out or on the charger",
+    "Rack power off",
+    "Tell Jaylon Stewart about anything that went wrong"
+  ]}
+];
+
+const FIXES = [
+  {area:"Screens", sym:"TVs are black or show No Signal", first:"Press All TVs On, then Proclaim On Air on the Stream Deck.", steps:[
+    "One TV still off? Press its own button (Left, Right or Back TV On), then try the Samsung remote. The foyer TV uses the HIT-U remote.",
+    "Check Proclaim on the booth PC really says On Air.",
+    "Check the SignalFlex video power switch in the rack is on.",
+    "Matrix: front TVs are output 1 and should be on input 1, the booth PC.",
+    "Still black? Restart Proclaim, then the PC."
+  ]},
+  {area:"Screens", sym:"TVs show a camera, signage or Apple TV instead of slides", first:"The matrix got switched. Put output 1 back on input 1.", steps:[
+    "Point the matrix remote at the sensor and set output 1 to input 1 (booth PC).",
+    "Back wall TV is output 2, foyer is 3, fellowship hall is 4. Set each the same way.",
+    "Inputs: 1 booth PC, 2 Raspberry Pi signage, 3 back wall camera, 4 Apple TV."
+  ]},
+  {area:"Screens", sym:"Need the screen cleared right now", first:"Stream Deck: Blank or Logo.", steps:[
+    "Blank makes the TVs black. Logo shows the church logo.",
+    "No Text keeps the background and hides the words. Show Text brings them back.",
+    "Next Slide or Prev Slide returns to the presentation."
+  ]},
+  {area:"Screens", sym:"Proclaim shows old or wrong slides", first:"Confirm you opened today's presentation.", steps:[
+    "Check the date on the presentation you have open.",
+    "Make sure the PC is online and signed in to the church's Proclaim group so it can sync.",
+    "Give it a minute to sync, then go On Air again.",
+    "If a slide is simply wrong, skip it and tell Jaylon Stewart after service."
+  ]},
+  {area:"Screens", sym:"Prayer list is not scrolling or a name is missing", first:"A name only shows after it is approved in the sheet. Green means on screen.", steps:[
+    "Open All responses and approve (see Prayer list above). Yellow rows are still waiting for approval.",
+    "For a name handed to the booth, use Media team Quick Add.",
+    "Open the TV screen link in a browser. If the name is there, the list is fine and Proclaim needs a refresh.",
+    "List cuts off before the end? Set the Proclaim Web Page item to the slide time shown on the Prayer Hub tab.",
+    "If it still will not show, the list can be read aloud as before."
+  ]},
+  {area:"Screens", sym:"Birthday and anniversary slides show last month", first:"They change on the first Sunday of each month.", steps:[
+    "Open the birthday and anniversary deck in Canva (see Links).",
+    "Switch to the new month's slides and bring them into Proclaim.",
+    "Check the names against the Birthdays section on this page."
+  ], starter:true},
+  {area:"Screens", sym:"Wall clock is an hour off", first:"It does not change for daylight saving time.", steps:[
+    "Point the clock remote at the blue clock under the back TV.",
+    "Press the globe button. Each press moves the time half an hour.",
+    "When the time is right, press RET."
+  ]},
+  {area:"Sound", sym:"Pulpit, lectern or PZM mic is dead", first:"Check the 48V button above that side of the board is on, red light lit.", steps:[
+    "Pulpit (1) and lectern (2) are condenser mics on the CH 1 to 8 button. If both went dead at once, it is almost always that button.",
+    "The PZM (13) is on the CH 9 to 16 button.",
+    "Check the red MUTE on the channel is off.",
+    "Bring the white fader up to around 0.",
+    "Check the yellow main faders are at 0."
+  ]},
+  {area:"Sound", sym:"A handheld mic has no sound", first:"Check the switch on the mic itself and its battery.", steps:[
+    "New handhelds 9 and 10 are on channels 9 and 10. Cordless A and B are on 15 and 16.",
+    "Unmute that channel and bring the fader up to around 0.",
+    "Check the yellow main faders are at 0.",
+    "Hand them another mic and sort the dead one out after service."
+  ]},
+  {area:"Sound", sym:"Ringing or noise when nobody is talking", first:"A mic was left up. Find any fader up whose person is not speaking.", steps:[
+    "Press its red MUTE, or pull the fader down.",
+    "Check the pulpit (1) and lectern (2) first. They are condensers and pick up the most.",
+    "Then the handhelds: one left on a stand or a pew with its switch on.",
+    "Habit that prevents it: every time someone sits down, mute their mic."
+  ]},
+  {area:"Sound", sym:"Feedback squeal", first:"Pull down the fader of the mic that is ringing.", steps:[
+    "Check the pulpit and lectern first. They are condenser mics, the most sensitive in the room, and ring the easiest.",
+    "Only room mics can ring. The PZM (13) goes to the stream only, so it is never the cause.",
+    "Not sure which mic? Press SOLO on channels one at a time and watch the meter.",
+    "Lower that channel, then bring it back up gently.",
+    "If it rings on stage, turn that channel's green AUX 1 knob down a little.",
+    "Ask the speaker to step away from the speakers and monitors."
+  ]},
+  {area:"Sound", sym:"A mic sounds boomy or muffled", first:"Small EQ touches only. The board was tuned at install.", steps:[
+    "Boomy: turn the low or low-mid knob on that channel down a little.",
+    "Muffled: turn the top EQ knob up a little.",
+    "If a knob is already cranked far over, set it back to the middle and start again."
+  ]},
+  {area:"Sound", sym:"Pastor sounds muddy or muffled on the stream", first:"Channel 1: 100 Hz button in, purple FX knob all the way down.", steps:[
+    "MF frequency knob to about 250 to 300 Hz, MF gain to about -3.",
+    "HF, the top EQ knob, to about +2. No more.",
+    "Turn the PZM (channel 13) blue AUX 2 knob down. It adds room boom to the stream.",
+    "Full settings: Pastor's mic and stream sound card."
+  ]},
+  {area:"Sound", sym:"Singing sounds muddy", first:"100 Hz button in on that mic.", steps:[
+    "MF at about 300 Hz, cut to -2. For choir mics, cut to -3.",
+    "Lower the monitors (green AUX 1). Loud monitors blur the room.",
+    "Full settings: Singers and choir sound."
+  ]},
+  {area:"Sound", sym:"Singing sounds harsh or thin", first:"Turn HF back to 0 or +1.", steps:[
+    "Check the gain is not too hot. Press SOLO: the meter should sit around 0 and PK should only flicker.",
+    "If PK stays red, back the red gain knob off."
+  ]},
+  {area:"Stream", sym:"Choir too quiet on the stream", first:"Raise the choir's blue AUX 2 knobs (channels 7 and 8).", steps:[
+    "Turn the PZM (13) blue AUX 2 knob up a little during songs.",
+    "Pull them back down for preaching."
+  ]},
+  {area:"Stream", sym:"Stream sounds echoey or doubled", first:"Camera audio is on in vMix. Turn it off.", steps:[
+    "Open the Audio Mixer at the bottom of vMix.",
+    "Turn off audio on every camera input. Only the board input should be on.",
+    "Check AFV is off on the board input."
+  ]},
+  {area:"Stream", sym:"Stream volume jumps loud and soft", first:"Turn on the vMix Compressor on the board input.", steps:[
+    "Click the gear on the board input in vMix.",
+    "Compressor on, ratio 3:1, threshold about -20."
+  ]},
+  {area:"Stream", sym:"Stream distorts or crackles", first:"Master is hitting red. Lower the board input's gain in vMix.", steps:[
+    "Click the gear on the board input and bring Gain down until the loudest moments peak around -10 to -6.",
+    "Listen on headphones with the H button to check.",
+    "Still crackling with Master out of the red? Check the Stream master knob on the sound board is not turned too high."
+  ]},
+  {area:"Stream", sym:"Pastor's volume jumps up and down on the stream", first:"Check the vMix Compressor is on for the board's audio input.", steps:[
+    "In vMix, open that input's audio settings and turn on Compressor, ratio about 3:1.",
+    "Set the threshold so it only works when he gets loud.",
+    "Check channel 1 gain: loud preaching around 0 on the meter with SOLO pressed.",
+    "If he steps away from the pulpit a lot, a headset mic on Cordless A or B fixes it for good."
+  ], starter:true},
+  {area:"Sound", sym:"Nobody can hear themselves on stage", first:"Green AUX 1 on that channel, and the Mon. master knob.", steps:[
+    "Turn the channel's green AUX 1 knob up.",
+    "Check the Mon. master on the right side of the board is up."
+  ]},
+  {area:"Stream", sym:"Sound in the room but none on the stream", first:"The stream is fed by the blue AUX 2 knobs, not the faders.", steps:[
+    "Turn up the blue AUX 2 knob on the mic that is missing.",
+    "Check the Stream master knob on the right side of the board is up.",
+    "In vMix, watch the audio meter. No movement means nothing is reaching the laptop.",
+    "Check the Furman sound power switch in the rack is on."
+  ]},
+  {area:"Stream", sym:"Stream sound is too loud or too soft", first:"Use the blue AUX 2 knob on that channel.", steps:[
+    "Mics are set so the room fader does not change the stream. Changing the fader will not fix it.",
+    "Everything off? Use the Stream master knob instead.",
+    "PC / Aux on channel 14 is the exception. It follows its fader."
+  ]},
+  {area:"Stream", sym:"Stream will not start", first:"Press vMix Stream On/Off once and wait. Yellow means it is connecting.", steps:[
+    "YouTube Studio saying \"Connect your encoder\" or \"No data\" means vMix is not sending yet.",
+    "Check the laptop is online. The network adapter and cable should be plugged in.",
+    "In vMix, open the saved church preset if it is not loaded.",
+    "Check stream settings are signed in to the church account, not a personal one.",
+    "If it will not go live, press Record in vMix so the sermon can be uploaded later."
+  ]},
+  {area:"Stream", sym:"Stream shows the wrong picture or a black screen", first:"On the switcher, the button lit red is what is live. Press the one you want.", steps:[
+    "1 is Camera 1, 2 is Camera 2, 3 is the Proclaim slides.",
+    "PGM on the monitor is what people online see.",
+    "Black in vMix but fine on the switcher? vMix lost the camera. Add Input, Camera, choose the FeelWorld USB capture at 60 Hz.",
+    "Check the USB cable from the switcher to the laptop."
+  ]},
+  {area:"Stream", sym:"Stream is choppy or buffering", first:"Check the laptop is on the wired connection, not Wi-Fi.", steps:[
+    "Reseat the network adapter and cable.",
+    "Close extra browser tabs and programs on the laptop."
+  ]},
+  {area:"Stream", sym:"Recording stopped or was never started", first:"Start it now and note the time.", steps:[
+    "Press Record in vMix. It saves an MP4 in the laptop's Videos folder.",
+    "Write down what time it started so the missing part is known.",
+    "Tell Jaylon Stewart after service. Sermon clips depend on this recording."
+  ]},
+  {area:"Cameras", sym:"The wrong camera moved", first:"Press CAM 1 or CAM 2 on the controller before every move.", steps:[
+    "The controller moves whichever CAM button is lit, not the one you are watching.",
+    "If you moved the live camera, switch to the other one, fix the shot, then switch back."
+  ]},
+  {area:"Cameras", sym:"A saved shot lands in the wrong place", first:"Re-save it: frame the shot, then PRESET, the number, ENTER.", steps:[
+    "Select the right camera first.",
+    "Frame with the joystick and zoom rocker while that camera is not live.",
+    "PRESET, number, ENTER saves position and camera settings.",
+    "If cameras were unplugged or bumped, every shot may need saving again."
+  ]},
+  {area:"Cameras", sym:"Camera picture is black", first:"Look at the camera. The green POWER light should be on.", steps:[
+    "No light: check the camera's power plug at the wall mount.",
+    "Light on but black on the switcher: check that input on the monitor says a resolution, not NO INPUT.",
+    "Try the Marshall remote's power button, then recall a shot."
+  ], starter:true},
+  {area:"Computer", sym:"Booth computer is frozen", first:"Wait 30 seconds before touching anything.", steps:[
+    "If only one program is stuck, force quit it and reopen it.",
+    "If the whole computer is stuck, hold the power button to restart.",
+    "Reopen Proclaim, open today's presentation and press Proclaim On Air."
+  ]},
+  {area:"Computer", sym:"No internet in the booth", first:"Check the network cables and Wi-Fi.", steps:[
+    "Slides already loaded in Proclaim should keep showing. Keep the service going.",
+    "The stream needs internet. Record in vMix until it is back.",
+    "The prayer list scroll is a web page, so it may stop updating."
+  ], starter:true}
+];
+const LEARN = [];
+
+
+
+const VIDEOS = [
+  {title:"System Power and Matrix, Part 1", len:"17 sec", url:"https://drive.google.com/file/d/1HHKyjbGHH61HrArH6zBegMAy4BBUvOS-/view", note:"The matrix switcher at the top of the rack, and using its remote instead of the buttons."},
+  {title:"System Power and Matrix, Part 2", len:"27 sec", url:"https://drive.google.com/file/d/1p3AXhkvu_Brm4aChverZlCIyPGJmxb_Z/view", note:"The two power switches (sound, video) and which amp feeds the mains, monitors and fellowship hall."},
+  {title:"Sound System", len:"13 min", url:"https://drive.google.com/file/d/1O6bJAZg0RkcAIxaqMeMeY3sH9HoKXNV3/view", note:"One channel strip top to bottom: 48V, gain, EQ, AUX 1 monitors, AUX 2 stream, effects, pan, mute, solo, faders."},
+  {title:"Displays, Camera, Livestream, Part 1", len:"30 min", url:"https://drive.google.com/file/d/1giplo8uWN1UmgiOFMcAwaJqWoqLarcTy/view", note:"Matrix inputs and outputs, the switcher and PGM, camera controller, saving and calling presets, vMix inputs and overlays."},
+  {title:"Displays, Camera, Livestream, Part 2", len:"1 min", url:"https://drive.google.com/file/d/10mbmeIA15y2VztjBsSkQitac9XJLTkZ7/view", note:"vMix overlays: full screen and picture in picture."},
+  {title:"Displays, Camera, Livestream, Part 3", len:"10 min", url:"https://drive.google.com/file/d/1N6KSSGr8NXGKp2tQ7f7osRz6v3y9Zdy3/view", note:"Switcher transitions, recording in vMix, and starting a stream."},
+  {title:"Proclaim basics", note:"Open today's presentation, go On Air, move through slides, go off air."},
+  {title:"Adding a prayer name", note:"The Quick Add from the booth, start to finish."},
+  {title:"Stream Deck tour", note:"What each button does. It was added after the 2023 videos."}
+];
+
+const LINKS = [
+  {name:"Church website", url:"https://wcogic.org", note:"Service times and church details"},
+  {name:"Birthday and anniversary deck", url:"https://canva.link/d6dlgisnxliqqs3", note:"Canva, switch on first Sunday"},
+  {name:"Prayer list Quick Add", url:"https://jaystew2014-bot.github.io/prayer-list/staff.html", note:"Add a name from the booth"},
+  {name:"Prayer list sheet", url:"https://docs.google.com/spreadsheets/d/1-2ivf7Ktl4aBnHc3KI1qGDqTdmbFV6pcq-Ans0pKtho/edit#gid=164079894", note:"Approve names, Prayer Hub tab"},
+  {name:"Church Announcements doc", url:"https://docs.google.com/document/d/1OW8yZ9dWo5tQUSVQS_OFAaAdZMrNebIyNsqGnLoccek/edit", note:"What the clerk reads"},
+  {name:"Equipment manuals", url:"https://drive.google.com/drive/folders/1ISAwx68fqom8DXnj_ncyykfGWkT3Wx2n", note:"PDF Manuals folder: camera, controller, switcher, matrix, sound board, EQ, Furman"},
+  {name:"YouTube channel", note:"Link to add"},
+  {name:"Who to call", note:"Jaylon Stewart"}
+];
+
+const BDAYS = [];
+
+/* ===== RENDER ===== */
+const el=(t,c,txt)=>{const e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e;};
+const store={get(){try{return JSON.parse(localStorage.getItem("wcogic-hub-checks")||"{}")}catch(e){return {}}},
+             set(v){try{localStorage.setItem("wcogic-hub-checks",JSON.stringify(v))}catch(e){}}};
+let checks=store.get();
+
+let sheetOn=0;
+const SHEET_HELP=[[/mic stays up/,"microphones"],[/^Booth roles/,"ringing"],[/^Rack power/,"power-rack"],[/TVs O/,"tvs"],[/^Proclaim|slides once|Stay one slide|Service button/,"slides"],[/[Pp]rayer/,"prayer-list"],[/birthday/,"birthdays"],[/^Sound board/,"sound-board"],[/batteries|[Hh]andheld/,"microphones"],[/^Pastor/,"pastor-sound"],[/^Singer/,"singers-sound"],[/^vMix:/,"vmix-audio"],[/^Cameras|next shot/,"cameras"],[/^Switcher|PGM/,"switcher"],[/vMix|Laptop/,"livestream"],[/AUX 2/,"vmix-audio"]];
+function sheetCounts(){return SHEET.map((g,gi)=>[g.items.filter((_,ii)=>checks["c"+gi+"-"+ii]).length,g.items.length]);}
+function renderSheet(){
+  const cts=sheetCounts();const seg=document.getElementById("sheetSeg");seg.textContent="";
+  SHEET.forEach((g,gi)=>{const b=el("button",null,g.title.replace(" service",""));b.type="button";b.setAttribute("role","tab");b.setAttribute("aria-selected",String(gi===sheetOn));
+    b.append(el("small",null,cts[gi][0]+"/"+cts[gi][1]));b.addEventListener("click",()=>{sheetOn=gi;renderSheet();});seg.append(b);});
+  const host=document.getElementById("sheet");host.textContent="";const g=SHEET[sheetOn];
+  const card=el("div","card");const ul=el("ul","check");
+  g.items.forEach((it,ii)=>{const id="c"+sheetOn+"-"+ii;const li=el("li"),lab=el("label"),cb=el("input");
+    cb.type="checkbox";cb.id=id;cb.checked=!!checks[id];
+    cb.addEventListener("change",()=>{checks[id]=cb.checked;store.set(checks);renderSheet();});
+    lab.htmlFor=id;lab.append(cb,el("span",null,it));li.append(lab);
+    const h=SHEET_HELP.find(r=>r[0].test(it));if(h){const a=el("a","how","How");a.href="#"+h[1];a.setAttribute("aria-label","How to: "+it);li.append(a);}
+    ul.append(li);});
+  card.append(ul);host.append(card);
+  const [d,t]=cts[sheetOn];document.getElementById("count").textContent=d+" of "+t+" done";document.getElementById("progFill").style.width=(t?d/t*100:0)+"%";
+  const hs=document.getElementById("homeSheet");if(hs){const[b0,b1]=cts[0];hs.textContent=b0===0?"In the booth by 10:45 AM":(b0===b1?"Before service: all done":"Before service: "+b0+" of "+b1+" done");}
+}
+document.getElementById("reset").addEventListener("click",()=>{checks={};store.set(checks);renderSheet();});
+
+let area="All";
+function renderChips(){
+  const host=document.getElementById("chips");host.textContent="";
+  ["All",...new Set(FIXES.map(f=>f.area))].forEach(a=>{
+    const b=el("button","chip",a);b.type="button";b.setAttribute("aria-pressed",String(a===area));
+    b.addEventListener("click",()=>{area=a;renderChips();renderFixes();});host.append(b);
+  });
+}
+function renderFixes(){
+  const q=document.getElementById("q").value.trim().toLowerCase();
+  const host=document.getElementById("fixes");host.textContent="";
+  const list=FIXES.filter(f=>(area==="All"||f.area===area)&&(!q||(f.sym+" "+f.first+" "+f.steps.join(" ")+" "+f.area).toLowerCase().includes(q)));
+  if(!list.length){host.append(el("p","none","Nothing matches. Try another word, or tell Jaylon Stewart so it gets added."));return;}
+  list.forEach(f=>host.append(fixNode(f)));
+}
+document.getElementById("q").addEventListener("input",renderFixes);
+
+
+VIDEOS.forEach(v=>{const card=el("div","card"+(v.url?"":" todo"));
+  if(v.url){card.append(el("h3",null,v.title+" ("+v.len+")"),el("p",null,v.note));const a=el("a","btn main","Watch video");a.href=v.url;a.target="_blank";a.rel="noopener";a.style.display="inline-block";a.style.marginTop="6px";card.append(a);}
+  else card.append(el("span","tag starter","Not recorded yet"),el("h3",null,v.title),el("p",null,v.note));
+  document.getElementById("videoCards").append(card);});
+LINKS.forEach(l=>{const li=el("li",l.url?"":"todo");
+  if(l.url){const a=el("a",null,l.name);a.href=l.url;a.target="_blank";a.rel="noopener";li.append(a);}
+  else li.append(el("strong",null,l.name));
+  li.append(el("small",null,l.note));document.getElementById("linkList").append(li);});
+
+let month=new Date().getMonth();
+function renderBdays(){
+  if(!BDAYS.length){document.getElementById('months').textContent='';return;}
+  const mh=document.getElementById("months");mh.textContent="";
+  BDAYS.forEach((d,i)=>{const b=el("button","chip",d.m.slice(0,3));b.type="button";b.setAttribute("aria-pressed",String(i===month));
+    b.setAttribute("aria-label",d.m);b.addEventListener("click",()=>{month=i;renderBdays();});mh.append(b);});
+  const host=document.getElementById("bday");host.textContent="";const d=BDAYS[month];
+  [["Birthdays in "+d.m,d.b],["Anniversaries in "+d.m,d.a]].forEach(([t,list])=>{
+    const card=el("div","card");card.append(el("h3",null,t+" ("+list.length+")"));
+    if(!list.length)card.append(el("p","none","None listed in the deck."));
+    else{const ul=el("ul","names");list.forEach(([n,day])=>{const li=el("li");li.append(el("span",null,n),el("span","d",day));ul.append(li);});card.append(ul);}
+    host.append(card);});
+}
+
+
+const ITEMS=[
+ {id:"tvs",g:"Screens",name:"TVs and screens",sub:"The left, right and back sanctuary TVs and the foyer TV.",ini:"TV",cards:["Sanctuary and foyer TVs","TV matrix"],fix:["TVs are black","TVs show a camera","Need the screen cleared"],vid:["System Power and Matrix, Part 1","Displays, Camera, Livestream, Part 1"]},
+ {id:"slides",g:"Screens",name:"Slides (Proclaim)",sub:"The words, scriptures and announcements on the TVs.",ini:"Aa",cards:["Proclaim on the booth PC","How Sunday flows"],fix:["Proclaim shows old","Need the screen cleared","Prayer list is not","Birthday and anniversary slides","Booth computer is frozen","No internet"],vid:[]},
+ {id:"stream-deck",g:"Screens",name:"Stream Deck",sub:"The box of lit buttons that runs slides, TVs and the stream.",img:"streamdeck",cards:["Stream Deck"],fix:["Need the screen cleared","TVs are black","Stream will not start"],vid:[]},
+ {id:"microphones",g:"Sound",name:"Microphones",sub:"Pulpit, lectern, handhelds, soloist and choir mics.",ini:"Mic",cards:["Microphones"],fix:["Ringing or noise","Pulpit, lectern or PZM","A handheld mic","Feedback squeal","A mic sounds boomy","Nobody can hear themselves"],vid:["Sound System"]},
+ {id:"ringing",g:"Sound",name:"Feedback and ringing",sub:"What makes the room ring, and how to stop it fast.",ini:"Ring",cards:["Feedback and ringing"],fix:["Ringing or noise","Feedback squeal","Nobody can hear themselves"],vid:["Sound System"]},
+ {id:"pastor-sound",g:"Sound",name:"Pastor's mic",sub:"Settings for a clear, crisp pastor on the livestream.",ini:"Voice",cards:["Pastor's mic and stream sound"],fix:["Pastor sounds muddy","Pastor's volume jumps","Pulpit, lectern or PZM","Feedback squeal"],vid:["Sound System"]},
+ {id:"singers-sound",g:"Sound",name:"Singers and choir sound",sub:"Board settings for soloists, handhelds and the choir.",ini:"Sing",cards:["Singers and choir sound"],fix:["Singing sounds muddy","Singing sounds harsh","Choir too quiet","Feedback squeal","Nobody can hear themselves"],vid:["Sound System"]},
+ {id:"sound-board",g:"Sound",name:"Sound board",sub:"The Soundcraft mixer: faders, knobs and what the colours mean.",img:"mixer",cards:["Sound board"],fix:["Ringing or noise","Feedback squeal","Pulpit, lectern or PZM","A handheld mic","A mic sounds boomy","Nobody can hear themselves","Sound in the room but none","Stream sound is too"],vid:["Sound System"]},
+ {id:"cameras",g:"Livestream",name:"Cameras",sub:"The two Marshall cameras and the joystick controller.",img:"controller",cards:["Cameras and the AViPAS"],fix:["The wrong camera moved","A saved shot lands","Camera picture is black"],vid:["Displays, Camera, Livestream, Part 1"]},
+ {id:"switcher",g:"Livestream",name:"Video switcher",sub:"The FeelWorld box that picks which picture goes online.",img:"switcher",cards:["Video switcher"],fix:["Stream shows the wrong picture","Camera picture is black"],vid:["Displays, Camera, Livestream, Part 1","Displays, Camera, Livestream, Part 3"]},
+ {id:"livestream",g:"Livestream",name:"Livestream",sub:"Going live on YouTube with vMix on the Dell laptop.",ini:"Live",cards:["Livestream to YouTube"],fix:["Stream will not start","Stream shows the wrong picture","Sound in the room but none","Stream sound is too","Stream is choppy","Recording stopped","No internet"],vid:["Displays, Camera, Livestream, Part 1","Displays, Camera, Livestream, Part 2","Displays, Camera, Livestream, Part 3"]},
+ {id:"vmix-audio",g:"Livestream",name:"vMix stream audio",sub:"Getting clean, steady sound on YouTube.",ini:"Audio",cards:["vMix stream audio"],fix:["Stream sounds echoey","Stream volume jumps","Stream distorts","Choir too quiet","Sound in the room but none","Stream sound is too"],vid:["Sound System"]},
+ {id:"power-rack",g:"Power",name:"Power and amps",sub:"The rack under the desk: power switches, matrix and amplifiers.",img:"rack",cards:["Power and amp rack","TV matrix"],fix:["TVs are black","Sound in the room but none","TVs show a camera"],vid:["System Power and Matrix, Part 1","System Power and Matrix, Part 2"]},
+ {id:"remotes-clock",g:"Screens",name:"Remotes and wall clock",sub:"Which remote does what, and fixing the clock's time.",img:"remotes",cards:["Remotes and the wall clock"],fix:["Wall clock is an hour off","TVs are black"],vid:[]}
+];
+const gearCards=[...document.querySelectorAll("#gear>.card")];
+const MANUALS="https://drive.google.com/drive/folders/1ISAwx68fqom8DXnj_ncyykfGWkT3Wx2n";
+function fixNode(f){const d=el("details","fix"),sm=el("summary");const top=el("span","ftop");top.append(el("span","sym",f.sym));
+  if(f.starter)top.append(el("span","tag starter","Confirm"));
+  top.insertAdjacentHTML("beforeend",'<svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>');sm.append(top);
+  const first=el("span","first");first.append(el("b",null,"Try first"),document.createTextNode(f.first));sm.append(first);d.append(sm);
+  const ol=el("ol","steps");f.steps.forEach(x=>ol.append(el("li",null,x)));d.append(ol);
+  const foot=el("div","ffoot");const cur=(location.hash||"").slice(1);
+  ITEMS.filter(i=>i.id!==cur&&i.fix.some(k=>f.sym.startsWith(k))).slice(0,2).forEach(i=>{const a=el("a","chiplink","Open "+i.name);a.href="#"+i.id;foot.append(a);});
+  foot.append(el("span","note","Still stuck? Get Jaylon Stewart."));d.append(foot);return d;}
+const ICON={
+ mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21M8.500 21h7"/>',
+ voice:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M17 6.500a4 4 0 0 1 0 5M19.500 4a7.500 7.500 0 0 1 0 10"/>',
+ sing:'<path d="M9 18V5.500l10-2V16"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/>',
+ tv:'<rect x="3" y="5" width="18" height="12" rx="1.500"/><path d="M8 21h8M12 17v4"/>',
+ slides:'<rect x="3" y="4" width="18" height="12" rx="1.500"/><path d="M7 9h10M7 12.500h6M9 21l3-5 3 5"/>',
+ live:'<circle cx="12" cy="12" r="2.200"/><path d="M7.800 7.800a6 6 0 0 0 0 8.400M16.200 7.800a6 6 0 0 1 0 8.400M4.900 4.900a10 10 0 0 0 0 14.200M19.100 4.900a10 10 0 0 1 0 14.200"/>',
+ audio:'<path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/>',
+ ring:'<path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11"/>',
+ streamdeck:'<rect x="3" y="4" width="18" height="16" rx="2.500"/><path d="M7 8.500h2M11 8.500h2M15 8.500h2M7 12h2M11 12h2M15 12h2M7 15.500h2M11 15.500h2M15 15.500h2"/>',
+ mixer:'<path d="M6 3v18M12 3v18M18 3v18"/><rect x="4" y="13" width="4" height="3.500" rx="1" fill="currentColor"/><rect x="10" y="6" width="4" height="3.500" rx="1" fill="currentColor"/><rect x="16" y="11" width="4" height="3.500" rx="1" fill="currentColor"/>',
+ controller:'<rect x="2.500" y="7" width="13" height="10" rx="2"/><path d="M15.500 10.500l6-3v9l-6-3"/>',
+ switcher:'<path d="M4 8h13l-3-3M20 16H7l3 3"/>',
+ rack:'<path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/>',
+ remotes:'<rect x="8" y="2.500" width="8" height="19" rx="2.500"/><circle cx="12" cy="8" r="2"/><path d="M11 14h2M11 17.500h2"/>'};
+const GCOL={Sound:"#7a1f33",Screens:"#1f4d3f",Livestream:"#8a6420",Power:"#3a3432"};
+function glyph(it,size){return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICON[it.img||INI[it.ini]]+'</svg>';}
+const INI={Mic:"mic",Voice:"voice",Sing:"sing",TV:"tv",Aa:"slides",Live:"live",Audio:"audio",Ring:"ring"};
+const tilesHost=document.getElementById("itemTiles");
+["Sound","Screens","Livestream","Power"].forEach(g=>{const panel=el("div","panel");const list=ITEMS.filter(i=>i.g===g);
+  const head=el("div","phead");head.append(el("h3",null,g),el("span",null,list.length===1?"1 item":list.length+" items"));panel.append(head);const grid=el("div","icons");
+  list.forEach(it=>{const a=el("a","ic");a.href="#"+it.id;const sq=el("span","sq");sq.style.background=GCOL[g];sq.innerHTML=glyph(it,32);
+    a.append(sq,el("span",null,it.name));grid.append(a);});panel.append(grid);tilesHost.append(panel);});
+const hq=document.getElementById("hq");
+hq.addEventListener("input",()=>{const q=hq.value.trim().toLowerCase();const out=document.getElementById("hqResults");out.textContent="";
+  document.getElementById("homeBody").hidden=!!q;if(!q)return;
+  const words=q.split(/\s+/);const hits=FIXES.filter(f=>{const t=(f.sym+" "+f.first+" "+f.steps.join(" ")+" "+f.area).toLowerCase();return words.every(w=>t.includes(w));});
+  ITEMS.filter(i=>words.every(w=>(i.name+" "+i.sub).toLowerCase().includes(w))).forEach(it=>{const a=el("a","qa");a.href="#"+it.id;a.append(el("b",null,it.name),el("span",null,it.sub));out.append(a);});
+  hits.forEach(f=>out.append(fixNode(f)));
+  if(!out.children.length)out.append(el("p","none","Nothing matches. Try another word, or tell Jaylon Stewart so it gets added."));});
+function renderItem(it){document.getElementById("itemTitle").textContent=it.name;document.getElementById("itemSub").textContent=it.sub;
+  const hero=document.getElementById("itemHero");hero.style.setProperty("--g",GCOL[it.g]);hero.style.backgroundImage=it.img?"linear-gradient(180deg,rgba(20,10,12,.15),rgba(20,10,12,.82)),url(img/"+it.img+".jpg)":"";
+  hero.classList.toggle("photo",!!it.img);const ii=document.getElementById("itemIcon");ii.style.background=GCOL[it.g];ii.innerHTML=glyph(it,30);
+  const fx=document.getElementById("itemFixes");fx.textContent="";
+  it.fix.forEach(k=>{const f=FIXES.find(f=>f.sym.startsWith(k));if(f)fx.append(fixNode(f));});
+  const cs=document.getElementById("itemCards");cs.textContent="";
+  it.cards.forEach(k=>{const c=gearCards.find(c=>c.querySelector("h3").textContent.startsWith(k));if(c)cs.append(c.cloneNode(true));});
+  const m=document.getElementById("itemMore");m.textContent="";
+  it.vid.forEach(t=>{const v=VIDEOS.find(v=>v.title===t);if(v){const a=el("a","btn main","Video: "+v.title+" ("+v.len+")");a.href=v.url;a.target="_blank";a.rel="noopener";m.append(a);}});
+  const mm=el("a","btn","Equipment manuals");mm.href=MANUALS;mm.target="_blank";mm.rel="noopener";m.append(mm);
+  const af=el("a","btn","All fixes");af.href="#fix-it";m.append(af);}
+
+const views=[...document.querySelectorAll("main>section")];
+const TITLES={home:"Hub","run-sheet":"Sunday run sheet","fix-it":"Fix it","prayer-list":"Sick and prayer list",more:"More",videos:"Training videos",birthdays:"Birthdays and anniversaries","quick-links":"Links and manuals","shirt-sale":"Shirt sale"};
+const PARENT={videos:"more",birthdays:"more","quick-links":"more","shirt-sale":"more"};
+function route(){let id=(location.hash||"#home").slice(1);const it=ITEMS.find(i=>i.id===id);
+  if(it){renderItem(it);id="item";}else if(id==="item"||id==="booth"||!views.some(v=>v.id===id))id="home";
+  views.forEach(v=>v.classList.toggle("on",v.id===id));
+  const tab=id==="item"?"home":(PARENT[id]||id);
+  document.querySelectorAll(".tabs a").forEach(a=>{if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");});
+  document.getElementById("appTitle").textContent=it?it.name:TITLES[id];
+  const back=document.getElementById("backBtn");const up=id==="item"?"home":PARENT[id];back.hidden=!up;if(up)back.href="#"+up;
+  views.find(v=>v.id===id).querySelectorAll(":scope>h2").forEach(h=>h.hidden=true);
+  document.body.dataset.view=id;
+  window.scrollTo(0,0);}
+renderSheet();renderChips();renderFixes();renderBdays();
+window.addEventListener("hashchange",route);route();
+(function(){const d=new Date(),n=(7-d.getDay())%7;const w=document.getElementById("when");
+  w.textContent=n===0?"It's Sunday. Booth by 10:45, worship at 11:15.":(n===1?"Sunday is tomorrow. Booth by 10:45 AM.":"Sunday is in "+n+" days. Booth by 10:45 AM.");})();
+</script>
+</body>
+</html>
