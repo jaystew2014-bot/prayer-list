@@ -10,6 +10,7 @@ const THEN = { s11: 'practice', s12: 'lyric', s17: 'word', s19: 'winner' }, then
 // What the host does or says at each built-in slide. Editable per slide ("cue").
 const CUES = { s01: 'Welcome everyone while they find a table.', s02: 'Ask each table to pick one phone, scan the code and tap their cone’s color.', s03: 'Walk through the three steps for anyone who needs help.', s04: 'Make sure every table has one phone ready.', s05: 'Tell everyone the plan for the night, then have the opening prayer.', s06: 'Turn on the gospel music and let everyone paint.', s07: 'Get the tables talking while they paint.', s08: 'Leave this up while people paint.', s09: 'Send people to get refreshments.', s10: 'Turn the music down and get everyone’s attention.', s11: 'Tell every table to pick up their phone.', s12: 'Read the rules out loud. Have the game cards in your hand.', s13: 'Read out the scores so far.', s14: 'Turn the music back up.', s15: 'Leave this up while people paint.', s16: 'Turn the music down for Game 2.', s17: 'Read the rules out loud. Remind them to sing, not just say it.', s18: 'Invite each table to hold up their paintings.', s19: 'Build the suspense, then announce the winner.', s20: 'Thank everyone for playing.', s21: 'Hand over to Pastor Stewart.', s22: 'Invite people to share good news from 2026.', s23: 'Leave this up during praise.', s24: 'Look ahead to 2027.', s25: 'Pastor Stewart leads prayer.', s26: 'Wish everyone a Happy New Year!' };
 const cueOf = s => s ? s.cue ?? CUES[s.id] ?? '' : '';
+let nextAct = [], lastNav = 0;
 let store, eid, stops = [], buzzStop, stage, stage2, tab = 'game', built = false, online = true, lastTap = 0;
 const E = p => `events/${eid}/${p}`, cfg = () => ({ ...SETTINGS, ...S.settings }), L = () => S.live || {}, now = () => store.now();
 const upd = o => store.upd(Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v]))).catch(e => say('That did not save. ' + (/PERMISSION/i.test(e.message) ? 'Please sign in again.' : 'Check the connection.')));
@@ -50,10 +51,10 @@ function resetScores(game) {
 }
 function step(d) {
   const a = slidesOn(), cur = curSlide(); let i = a.findIndex(s => s.id === cur); if (i < 0) i = 0;
-  if (L().view !== 'slides' && d < 0) return upd({ 'live/view': 'slides' });
+  if (L().view !== 'slides' && d < 0) return upd({ 'live/view': 'slides', 'live/resume': L().view === 'game' ? L().game : null });   // remember the game so Next returns to it
   const n = a[Math.max(0, Math.min(a.length - 1, i + d))]; if (n) goSlide(n.id);
 }
-const goSlide = id => upd({ 'live/view': 'slides', 'live/slide': id, 'live/auto': L().auto ? store.ts : null });
+const goSlide = id => upd({ 'live/resume': null, 'live/view': 'slides', 'live/slide': id, 'live/auto': L().auto ? store.ts : null });
 function worship() { const w = slidesOn().find(s => s.type === 'worship'); if (!w) return say('There is no worship slide. Add one in Setup.'); upd({ ...roundOff, 'live/timer': null, 'live/view': 'slides', 'live/slide': w.id, 'live/auto': null, 'live/handed': store.ts }); }
 const canceled = O => O.filter(b => !L().res?.[b.id]);
 function setOrder(ids) { const t0 = Math.min(...Object.values(S.buzz).map(b => b.o ?? b.t), ...Object.values(S.buzz).map(b => b.t)); upd({ ...Object.fromEntries(ids.map((id, i) => [`buzz/${L().round}/${id}/o`, t0 + i])), 'live/tieOk': true }); }
@@ -98,10 +99,13 @@ const A = {
   x() { dlg.close(); },
   easy() { simple = true; LS.set('pp.easyview', '1'); document.body.classList.add('simple'); renderAll(); scrollTo(0, 0); },
   all() { dlg.close(); simple = false; LS.set('pp.easyview', '0'); document.body.classList.remove('simple'); tab = 'game'; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
-  ezgame(e) { newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
+  ezprev() { if (Date.now() - lastNav < 400) return; lastNav = Date.now(); (L().view === 'board' || L().view === 'join') && L().prev ? A.ezback() : step(-1); },
+  forward() { if (Date.now() - lastNav < 400) return; lastNav = Date.now(); const [a, id] = nextAct; if (a) A[a]({ id }); },
+  ezgame(e) { if (L().resume === e.id) return upd({ 'live/view': 'game', 'live/resume': null }); newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
   ezwin() { const R = ranking(scores(S.ledger, S.teams).total, S.teams); if (!R.length) return; if (!R[0].score) return say('Nobody has points yet.'); R.filter(t => t.rank === 1).length > 1 ? winDlg('total') : A.announce({ id: 'total' }); },
   ezscores() { upd({ 'live/view': 'board', 'live/prev': L().view === 'board' ? L().prev || 'slides' : L().view }); }, ezback() { upd({ 'live/view': L().prev === 'game' ? 'game' : 'slides', 'live/prev': null }); },
-  setup() { A.all(); A.tab({ id: 'setup' }); },
+  setup() { dlg.close(); A.all(); A.tab({ id: 'setup' }); },
+  mteams() { document.body.classList.toggle('mteams'); easyPanel(); scrollTo(0, 0); },
   eztime() { modal('Countdown on the TV', `<p>Shows in the corner of the slides, for painting or refreshments.</p><div class="stack">${[5, 10, 15, 20].map(m => btn('ezact', m + ' minutes', '', m)).join('')}${btn('ezactnext', 'Until the next activity')}${L().timer?.kind === 'activity' ? btn('ezstop', 'Take the countdown off', 'danger') : ''}</div>`); }, ezact(e) { dlg.close(); A.act({ id: e.id }); }, ezactnext() { dlg.close(); A.actnext(); }, ezstop() { dlg.close(); A.stop(); },
   ezsec(e) { const s = slidesOn().find(x => x.sec === e.id); if (!s) return; if (L().view === 'game') return modal(`Leave the game and go to ${esc(e.id)}?`, `<p>Scores are saved.</p><div class="stack">${btn('ezslide', 'Yes, go to ' + esc(e.id), 'go', s.id)}${btn('x', 'Stay in the game')}</div>`); goSlide(s.id); },
   ezwords() { modal('Choose a word', `<div class="wb">${words().map(w => btn('showword', esc(w.w), w.used ? 'used' : '', w.id)).join('')}</div><p class="hint">Crossed-out words were already used.</p>`); },
@@ -170,7 +174,7 @@ async function evDlg() { const ix = await store.get('index').catch(() => null) |
 
 function fixDlg() {
   const la = lastAction(), n = Object.keys(S.requests || {}).length;
-  modal('Fix something', `<div class="stack">${la ? btn('ezundo', la.batch ? 'Bring back the reset scores' : `Undo ${esc(team(la.e.team)?.name || '')} ${pts(la.e.pts)}`, 'go') : ''}${btn('ezteams', 'Fix a score, name, color or phone')}${btn('manual', 'A table’s buzzer isn’t working')}${btn('addteam', 'Add another table')}${btn('ezqr', 'Show the QR code again')}${btn('ezjump', 'Go to a different slide')}${btn('ezworship', 'Go to worship now')}${store.kind === 'online' ? btn('offline', 'The internet went out') : ''}</div><p class="hint">Slides, word list, schedule and printing are under Setup.</p>${btn('all', 'All controls', 'wide')}`);
+  modal('What do you need?', `<div class="stack">${la ? btn('ezundo', la.batch ? 'Bring back the reset scores' : `Undo ${esc(team(la.e.team)?.name || '')} ${pts(la.e.pts)}`, 'go') : ''}${btn('ezteams', 'Fix a score, name, color or phone')}${btn('manual', 'A table’s buzzer isn’t working')}${btn('addteam', 'Add another table')}${btn('ezqr', 'Show the QR code')}${btn('eztime', 'Countdown on the TV')}${btn('ezjump', 'Go to a different slide')}${btn('ezworship', 'Go to worship now')}${store.kind === 'online' ? btn('offline', 'The internet went out') : ''}</div><p class="hint">Slides, word list, schedule and printing are under Setup.</p><div class="row">${btn('setup', 'Setup')}${btn('all', 'All controls')}</div>`);
 }
 /* ---------- easy view: one big button that is always the next step ---------- */
 function easyPanel() {
@@ -206,16 +210,18 @@ function easyPanel() {
       h += `<div class="ezw">${btn('manual', 'Buzz for a table')}${btn('ezwords', 'Choose a word')}${btn('next', 'End Game 2', 'full2')}</div><p class="hint ezh">${words().filter(x => !x.used).length} words left. It must be a real gospel song with the word in it, and no repeats.</p>`;
     }
   } else {
-    const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
+    const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], again = t && l.resume === t, sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
     h = line(s ? `<b>${esc(s.title || 'Picture')}</b>${cueOf(s) ? `<span class="cue">${esc(cueOf(s))}</span>` : ''}${s.type === 'join' || s.type === 'steps' || s.type === 'note' && s.sec === 'Welcome' ? `<br>${phones} of ${T.length} tables have joined` : ''}` : 'Ready') + (v === 'board' && !lab ? line('Scores are showing.') : '');
-    h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', lab, sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
+    h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', again ? 'Back to the game' : lab, again ? 'Picks up where you left off' : sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
   }
   if (l.timer?.kind === 'activity') h += timerBox();
   const la = lastAction(), secs = [...new Set(a.map(x => x.sec))], at = s?.sec;
-  h += `<div class="ezb">${btn('prev', '◀ Back')}${v === 'board' && l.prev ? '' : btn('ezscores', 'Show scores')}${btn('ezqr', 'QR code')}${btn('eztime', 'Countdown')}${btn('undo', la ? la.batch ? 'Undo reset' : `Undo ${nm(la.e.team)} ${pts(la.e.pts)}` : 'Undo', la ? '' : 'dim')}${btn('ezfix', 'Fix something')}</div>`;
+  h += `<div class="ezb">${btn('ezprev', '◀ Back')}${v === 'board' && l.prev ? '' : btn('ezscores', 'Show scores')}${btn('ezqr', 'QR code')}${btn('eztime', 'Countdown')}${btn('undo', la ? la.batch ? 'Undo reset' : `Undo ${nm(la.e.team)} ${pts(la.e.pts)}` : 'Undo', la ? '' : 'dim')}${btn('ezfix', 'Fix something')}</div>`;
   const cu = secs.indexOf(at); paint('#track', secs.map((x, q) => `<button data-a="ezsec" data-id="${esc(x)}" class="${q === cu ? 'on' : q < cu ? 'past' : ''}">${esc(x)}</button>`).join('') + btn('setup', 'Setup', 'su'));
   if (paint.at !== at) { paint.at = at; const b = $('#track .on'), k = $('#track'); if (b) k.scrollLeft = b.offsetLeft - k.clientWidth / 2 + b.clientWidth / 2; }
   paint('#easy', h);
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, mt = document.body.classList.contains('mteams'), rq = Object.keys(S.requests || {}).length, bk = v === 'board' && l.prev;
+  paint('#mbar', btn('ezprev', ic('M15 5l-7 7 7 7') + 'Back') + btn(bk ? 'ezback' : 'ezscores', ic('M5 20v-7M12 20V4M19 20v-11') + (bk ? 'Hide scores' : 'Scores'), bk ? 'on' : '') + btn('mteams', ic('M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500') + (mt ? 'Close teams' : 'Teams' + (rq ? ` (${rq})` : '')), mt ? 'on' : '') + btn('undo', ic('M8 5L3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 010 11h-3') + (la ? la.batch ? 'Undo' : `Undo ${pts(la.e.pts)}` : 'Undo'), la ? '' : 'dim') + btn('ezfix', ic('M5 12h.01M12 12h.01M19 12h.01') + 'More'));
 }
 
 /* ---------- form saves ---------- */
@@ -251,7 +257,7 @@ function insert(items, afterId) { const a = list(S.slides), i = a.findIndex(s =>
 /* ---------- screens ---------- */
 function shell() {
   document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear();
-  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><div id="frame"><div id="mini"></div></div></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><div id="frame2"><div id="mini2"></div></div></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
+  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><button class="pvb" data-a="ezprev" aria-label="Go back"><div id="frame"><div id="mini"></div></div><span>◀ Back</span></button></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><button class="pvb nx" data-a="forward" aria-label="Go forward"><div id="frame2"><div id="mini2"></div></div><span>Next ▶</span></button></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="mbar" aria-label="Quick buttons"></nav><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
   stage = new Stage($('#mini'), { mini: true }); stage2 = new Stage($('#mini2'), { mini: true });
 }
 const panels = new Map();
@@ -264,15 +270,15 @@ function renderAll() {
 }
 // Works out what the TV will show after the next step, for the "Coming up next" picture.
 function nextPreview() {
-  const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === curSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next';
-  if ((l.view === 'board' || l.view === 'join') && l.prev) v = { ...l, view: l.prev };
-  else if (l.view === 'game' && l.game === 'word' && nextWord()) { v = { ...base, view: 'game', game: 'word', word: nextWord().w }; t = 'Next word'; }
-  else if (l.view === 'game' && l.game === 'lyric' && T.length) { v = { ...base, view: 'game', game: 'lyric', turn: T[(T.findIndex(x => x.id === l.turn) + 1) % T.length].id }; t = 'Next table'; }
+  const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === curSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next', act = nx ? ['next'] : [];
+  if ((l.view === 'board' || l.view === 'join') && l.prev) { v = { ...l, view: l.prev }; act = ['ezback']; }
+  else if (l.view === 'game' && l.game === 'word' && nextWord()) { v = { ...base, view: 'game', game: 'word', word: nextWord().w }; t = 'Next word'; act = ['word']; }
+  else if (l.view === 'game' && l.game === 'lyric' && T.length) { v = { ...base, view: 'game', game: 'lyric', turn: T[(T.findIndex(x => x.id === l.turn) + 1) % T.length].id }; t = 'Next table'; act = ['upteam', v.turn]; }
   else if (l.view === 'slides' || l.view === 'board') {
-    const go = thenOf(s); if (go && go !== 'winner') v = { ...base, view: 'game', game: go };
-    if (go === 'winner') { const R = ranking(scores(S.ledger, S.teams).total, S.teams), top = R.filter(x => x.rank === 1); if (R[0]?.score) v = { ...base, view: 'winner', winner: { teams: top.map(x => x.id), score: R[0].score, next: [] } }; }
+    const go = thenOf(s); if (go && go !== 'winner') { v = l.resume === go ? { ...l, view: 'game' } : { ...base, view: 'game', game: go }; act = ['ezgame', go]; }
+    if (go === 'winner') { const R = ranking(scores(S.ledger, S.teams).total, S.teams), top = R.filter(x => x.rank === 1); if (R[0]?.score) act = ['ezwin'], v = { ...base, view: 'winner', winner: { teams: top.map(x => x.id), score: R[0].score, next: [] } }; }
   }
-  $('#nxbox').hidden = !v; $('#nxl').textContent = t;
+  nextAct = act; $('#nxbox').hidden = !v; $('#nxl').textContent = t;
   if (v) stage2.set({ ...S, live: v, buzz: v.round === l.round ? { [l.round]: S.buzz || {} } : {}, now });
 }
 function top() {
@@ -331,7 +337,7 @@ function gamePanel() {
 }
 function teamPanel() {
   const R = ranking(scores(S.ledger, S.teams).total, S.teams), hid = list(S.teams).filter(t => t.on === false), T = activeTeams(S.teams), sc = Object.fromEntries(R.map(t => [t.id, t])), on = T.filter(t => S.presence?.[S.claims?.[t.id]?.uid]?.on).length, off = T.filter(t => t.buzz === false).length;
-  paint('#teams', `<h3>Teams and scores <small>${on} of ${T.length} phones connected</small></h3>${off ? btn('allon', `Turn all buzzers on (${off} off)`, 'wide') : ''}<div class="tl2">${T.map(t => { const c = S.claims?.[t.id], p = c && S.presence?.[c.uid]?.on, st = t.buzz === false ? ['off', 'Buzzer off'] : !c ? ['none', 'No phone yet'] : p ? ['on', 'Connected'] : ['lost', 'Phone lost']; return `<div class="tr" style="${teamStyle(t)}"><button class="who2" data-a="more" data-id="${esc(t.id)}"><i></i><span>${esc(t.name)}<small class="${st[0]}">${st[1]}</small></span></button><b>${num(sc[t.id].score)}</b><div>${btn('minus', '−1', 'sm', t.id)}${btn('plus', '+1', 'sm', t.id)}${btn('plus3', '+3', 'sm', t.id)}</div></div>`; }).join('')}</div><div class="row">${btn('addteam', '+ Add a team', 'go')}${btn('undo', 'Undo last')}${btn('history', 'Score history')}${btn('winner', 'Announce winner…')}${btn('resetdlg', 'Reset scores…')}</div>${hid.length ? `<h3>Removed teams</h3><div class="chips">${hid.map(t => chip(t, 'more')).join('')}</div>` : ''}<p class="hint">Tap a team’s name to rename it, change its color, fix its score or replace its phone.</p>`);
+  paint('#teams', `<h3>Teams and scores <small>${on} of ${T.length} phones connected</small></h3>${off ? btn('allon', `Turn all buzzers on (${off} off)`, 'wide') : ''}<div class="tl2">${T.map(t => { const c = S.claims?.[t.id], p = c && S.presence?.[c.uid]?.on, st = t.buzz === false ? ['off', 'Buzzer off'] : !c ? ['none', 'No phone yet'] : p ? ['on', 'Connected'] : ['lost', 'Phone lost']; return `<div class="tr" style="${teamStyle(t)}"><button class="who2" data-a="more" data-id="${esc(t.id)}"><i></i><span>${esc(t.name)}<small class="${st[0]}">${st[1]}</small></span></button><div class="stp"><button data-a="minus" data-id="${esc(t.id)}" aria-label="Take 1 point from ${esc(t.name)}">−1</button><b>${num(sc[t.id].score)}</b><button class="pl1" data-a="plus" data-id="${esc(t.id)}" aria-label="Give ${esc(t.name)} 1 point">+1</button></div></div>`; }).join('')}</div><div class="row">${btn('addteam', '+ Add a team', 'go')}${btn('undo', 'Undo last')}${btn('history', 'Score history')}${btn('winner', 'Announce winner…')}${btn('resetdlg', 'Reset scores…')}</div>${hid.length ? `<h3>Removed teams</h3><div class="chips">${hid.map(t => chip(t, 'more')).join('')}</div>` : ''}<p class="hint">Tap a team’s name to give a different number of points, rename it, change its color or replace its phone.</p>`);
 }
 function setupPanel() {
   const q = p => baseURL() + p; let sec = null;
@@ -351,7 +357,7 @@ setInterval(() => { if (S.ready && store.kind === 'online') saveSnap(eid, snap()
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) { try { navigator.vibrate?.(12); } catch {} f({ id: b.dataset.id }); } });
 document.addEventListener('submit', async e => { e.preventDefault(); const f = e.target, h = F[f.dataset.f]; if (f.dataset.f === 'login') return login(f); if (!h) return; const b = f.querySelector('button.go') || f.querySelector('button'); if (b) b.disabled = true; let ok; try { ok = await h(f, new FormData(f), f.dataset.id); } catch (x) { say('That did not save. Check the connection and try again.'); } if (b) b.disabled = false; if (ok) dlg.close(); });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
-document.addEventListener('keydown', e => { if (!built || dlg.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === 'ArrowRight' || e.key === 'PageDown') step(1); else if (e.key === 'ArrowLeft' || e.key === 'PageUp') step(-1); });
+document.addEventListener('keydown', e => { if (!built || dlg.open || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; const f = e.key === 'ArrowRight' || e.key === 'PageDown', b = e.key === 'ArrowLeft' || e.key === 'PageUp'; if (!f && !b) return; e.preventDefault(); if (!simple) step(f ? 1 : -1); else if (b) A.ezprev(); else if (L().view !== 'game') A.forward(); });
 
 /* ---------- start ---------- */
 function open(id) {
