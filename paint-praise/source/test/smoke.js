@@ -1,0 +1,10 @@
+const { B, launch, watch, sleep, devices } = require('./lib');
+(async () => { const errs = []; await fetch('http://127.0.0.1:9000/reset'); const b = await launch();
+ const A = await b.newContext({ viewport: { width: 1440, height: 900 } }), h = await A.newPage(); watch(h, 'host', errs);
+ await h.goto(B + 'host.html'); await h.waitForSelector('form', { timeout: 15000 }); await h.screenshot({ path: '/tmp/h0.png' });
+ await h.fill('[name=p]', 'praise-2027'); await h.fill('[name=p2]', 'praise-2027'); await h.click('button.go'); await h.waitForSelector('#strip button', { timeout: 15000 }); await sleep(800); await h.screenshot({ path: '/tmp/h1.png' });
+ const tv = await (await b.newContext({ viewport: { width: 1920, height: 1080 } })).newPage(); watch(tv, 'tv', errs); await tv.goto(B + 'tv.html'); await tv.click('#start'); await sleep(1500); await tv.screenshot({ path: '/tmp/t1.png' });
+ const ph = await (await b.newContext({ ...devices['iPhone 13'], defaultBrowserType: undefined })).newPage(); watch(ph, 'phone', errs); await ph.goto(B); await ph.waitForSelector('[data-team]', { timeout: 15000 }); await ph.screenshot({ path: '/tmp/p1.png' });
+ await ph.click('[data-team=blue]'); await sleep(700); await ph.screenshot({ path: '/tmp/p2.png' });
+ await h.click('#strip [data-a=next]'); await sleep(1200); await tv.screenshot({ path: '/tmp/t2.png' });
+ console.log(errs); await b.close(); })();

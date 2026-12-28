@@ -1,0 +1,146 @@
+{
+ "rules": {
+  ".read": false,
+  ".write": false,
+  "owner": {
+   "passcode": {
+    ".write": "auth != null && newData.exists() && (!data.exists() || (auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()))",
+    ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 64"
+   }
+  },
+  "setup": {
+   "done": {
+    ".read": true,
+    ".write": "auth != null && newData.val() === true && root.child('owner/passcode').exists()"
+   }
+  },
+  "hosts": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    ".write": "auth != null && auth.uid === $uid && (!newData.exists() || newData.val() === newData.parent().parent().child('owner/passcode').val())",
+    ".validate": "newData.isString()"
+   }
+  },
+  "current": {
+   ".read": "auth != null",
+   ".write": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()"
+  },
+  "index": {
+   ".read": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()",
+   ".write": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()"
+  },
+  "events": {
+   "$e": {
+    ".write": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()",
+    "meta": {
+     ".read": "auth != null"
+    },
+    "teams": {
+     ".read": "auth != null"
+    },
+    "live": {
+     ".read": "auth != null"
+    },
+    "settings": {
+     ".read": "auth != null"
+    },
+    "slides": {
+     ".read": "auth != null"
+    },
+    "media": {
+     ".read": "auth != null"
+    },
+    "timeline": {
+     ".read": "auth != null"
+    },
+    "ledger": {
+     ".read": "auth != null"
+    },
+    "words": {
+     ".read": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()"
+    },
+    "requests": {
+     ".read": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()",
+     "$uid": {
+      ".write": "auth != null && auth.uid === $uid",
+      ".validate": "newData.hasChildren(['team','at']) && newData.child('team').isString() && newData.child('team').val().length < 40 && newData.child('at').val() === now",
+      "team": {},
+      "at": {},
+      "$x": {
+       ".validate": false
+      }
+     }
+    },
+    "presence": {
+     ".read": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()",
+     "$uid": {
+      ".read": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && auth.uid === $uid",
+      ".validate": "newData.hasChildren(['on','at'])",
+      "on": {
+       ".validate": "newData.isBoolean()"
+      },
+      "at": {
+       ".validate": "newData.isNumber()"
+      },
+      "role": {
+       ".validate": "newData.isString() && newData.val().length < 12"
+      },
+      "$x": {
+       ".validate": false
+      }
+     }
+    },
+    "devices": {
+     "$uid": {
+      ".read": "auth != null && (auth.uid === $uid)",
+      ".write": "auth != null && auth.uid === $uid",
+      "team": {
+       ".validate": "newData.isString() && newData.val().length < 40"
+      },
+      "$x": {
+       ".validate": false
+      }
+     }
+    },
+    "claims": {
+     ".read": "auth != null",
+     "$t": {
+      ".write": "auth != null && ((!newData.exists() && data.child('uid').val() === auth.uid) || (newData.exists() && newData.child('uid').val() === auth.uid && newData.parent().parent().child('devices/'+auth.uid+'/team').val() === $t && root.child('events/'+$e+'/teams/'+$t).exists() && root.child('events/'+$e+'/teams/'+$t+'/on').val() !== false && (!data.exists() || data.child('uid').val() === auth.uid || root.child('events/'+$e+'/presence/'+data.child('uid').val()+'/on').val() !== true)))",
+      ".validate": "newData.hasChildren(['uid','at'])",
+      "uid": {
+       ".validate": "newData.isString()"
+      },
+      "at": {
+       ".validate": "newData.isNumber()"
+      },
+      "$x": {
+       ".validate": false
+      }
+     }
+    },
+    "buzz": {
+     ".read": "auth != null",
+     "$r": {
+      "$t": {
+       ".write": "auth != null && !data.exists() && newData.exists() && root.child('events/'+$e+'/live/open').val() === true && root.child('events/'+$e+'/live/round').val() === $r && root.child('events/'+$e+'/claims/'+$t+'/uid').val() === auth.uid && root.child('events/'+$e+'/teams/'+$t+'/on').val() !== false && root.child('events/'+$e+'/teams/'+$t+'/buzz').val() !== false",
+       ".validate": "newData.hasChildren(['t','d']) && ((newData.child('t').val() === now && newData.child('d').val() === auth.uid) || (auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()))",
+       "t": {
+        ".validate": "newData.isNumber()"
+       },
+       "d": {
+        ".validate": "newData.isString()"
+       },
+       "o": {
+        ".validate": "auth != null && root.child('hosts/'+auth.uid).exists() && root.child('hosts/'+auth.uid).val() === root.child('owner/passcode').val()"
+       },
+       "$x": {
+        ".validate": false
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

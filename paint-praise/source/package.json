@@ -1,0 +1,24 @@
+{
+  "name": "pp",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource/caprasimo": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.4",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^16.0.1",
+    "playwright-core": "^1.66.1",
+    "qrcode-generator": "^2.0.4",
+    "targaryen": "^3.1.0",
+    "ws": "^8.23.4"
+  }
+}
