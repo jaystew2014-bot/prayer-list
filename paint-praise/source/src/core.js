@@ -10,9 +10,12 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;',
 export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const lum = h => { const c = [1,3,5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
-export const ink = h => { const l = lum(h); return (1.05 / (l + .05)) >= 3.6 ? '#FFFFFF' : '#2A1838'; };
+const DARK = lum('#2A1838'), white = h => 1.05 / (lum(h) + .05), dark = h => (lum(h) + .05) / (DARK + .05);
+// Text on a team color always reaches 4.5:1. In-between colors (like mid green) are drawn slightly deeper.
+export const fill = h => { let c = h; for (let i = 0; i < 12 && white(c) < 4.5 && dark(c) < 4.5; i++) c = '#' + [1,3,5].map(k => Math.round(parseInt(c.slice(k, k + 2), 16) * .95).toString(16).padStart(2, '0')).join(''); return c; };
+export const ink = h => white(fill(h)) >= 4.5 ? '#FFFFFF' : '#2A1838';
 export const isPale = h => lum(h) > .55;
-export const teamStyle = t => `--team:${t.color};--ink:${ink(t.color)};--halo:${isPale(t.color) ? 'rgba(67,43,85,.75)' : 'rgba(0,0,0,0)'}`;
+export const teamStyle = t => `--team:${fill(t.color)};--ink:${ink(t.color)};--halo:${isPale(t.color) ? 'rgba(67,43,85,.75)' : 'rgba(0,0,0,0)'}`;
 export const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th','st','nd','rd'][n % 10] || 'th');
 export const list = o => Object.entries(o || {}).map(([id, v]) => ({ id, ...v })).sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.id < b.id ? -1 : 1));
 export const activeTeams = o => list(o).filter(t => t.on !== false);
@@ -28,21 +31,23 @@ export const WORDS = 'Love,Jesus,Faith,Grace,Mercy,Joy,Peace,Praise,Glory,Victor
 export const TIMELINE = [
   ['19:00','Welcome, Prayer & Teams','Opening prayer, refreshments and phone sign-in','s01'],
   ['19:10','Painting & Fellowship','Gospel music on, everyone paints','s06'],
-  ['19:35','Game 1: Lyrically Correct','Practice round first, then the card game','s10'],
+  ['19:30','Buzzer practice','Every table buzzes once. It does not count.','s10','h'],
+  ['19:35','Game 1: Lyrically Correct','One 60-second turn for every table','s12'],
   ['19:50','Paint, Eat & Fellowship','Refreshments and more painting','s14'],
   ['20:10','Game 2: Gospel Word Buzz','See the word, buzz in, sing the song','s16'],
   ['20:30','Art Show & Winners','Share paintings, announce the winning team','s18'],
+  ['20:40','Wrap up the games','Finish announcing and thank everyone','s20','h'],
   ['20:45','Praise & Prayer','Pastor Stewart','s21']
 ];
 export const SLIDES = [
   ['Welcome','brand','Paint & Praise','','hero'],
   ['Welcome','join','Join your team','','a'],
-  ['Welcome','steps','Three easy steps','Scan the code with your phone camera\nTap the color of the cone on your table\nPress the big BUZZ button when you know it','b'],
+  ['Welcome','steps','Three easy steps','Scan the code with your phone camera, then tap the link\nTap the color of the cone on your table\nPress the big BUZZ button when you know it','b'],
   ['Welcome','note','One phone per table','Pick one person to be your buzzer. Everybody helps!','a'],
   ['Welcome','timeline','Tonight','','b'],
   ['Painting','statement','Paint. Praise. Fellowship.','Grab a brush, grab a snack, and enjoy your table.','hero'],
   ['Painting','list','Talk about it at your table','What is one thing God did for you in 2026?\nWhat song carried you through this year?\nWho are you thankful for tonight?','a'],
-  ['Painting','verse','Let every thing that hath breath praise the LORD.','Psalm 150:6','dark'],
+  ['Painting','verse','Let every thing that hath breath praise the LORD.','Psalm 150:6, KJV','dark'],
   ['Painting','note','Refreshments are ready','Help yourself, and bring something back for your neighbor.','b'],
   ['Game 1','title','Lyrically Correct','Gospel Edition','dark','Game 1'],
   ['Game 1','note','Let’s practice first','When the buzzers open, press BUZZ one time. This round does not count.','b'],
@@ -57,8 +62,8 @@ export const SLIDES = [
   ['Art show','statement','Thank you for playing','Every table brought the joy tonight.','a'],
   ['Praise & prayer','worship','Praise Your Way into 2027','',''],
   ['Praise & prayer','worship','Look what the Lord has done','What good news from 2026 can you share?',''],
-  ['Praise & prayer','worship','“Thou crownest the year with thy goodness.”','Psalm 65:11',''],
-  ['Praise & prayer','worship','“Behold, I will do a new thing.”','Isaiah 43:19',''],
+  ['Praise & prayer','worship','“Thou crownest the year with thy goodness.”','Psalm 65:11, KJV',''],
+  ['Praise & prayer','worship','“Behold, I will do a new thing.”','Isaiah 43:19, KJV',''],
   ['Praise & prayer','worship','Let us pray','',''],
   ['Praise & prayer','worship','Happy New Year!','Whitehouse Church of God in Christ','']
 ];
@@ -67,8 +72,16 @@ export const defaultEvent = (teams = 8) => ({
   teams: Object.fromEntries(PALETTE.slice(0, teams).map(([id, name, color], i) => [id, { name, color, n: i, on: true, buzz: true }])),
   slides: Object.fromEntries(SLIDES.map(([sec, type, title, body, bg, eyebrow], i) => ['s' + String(i + 1).padStart(2, '0'), { sec, type, title, body, bg, eyebrow: eyebrow || '', n: i, on: true }])),
   words: Object.fromEntries(WORDS.map((w, i) => ['w' + String(i + 1).padStart(2, '0'), { w, n: i }])),
-  timeline: Object.fromEntries(TIMELINE.map(([at, title, note, slide], i) => ['t' + (i + 1), { at, title, note, slide, n: i }]))
+  timeline: Object.fromEntries(TIMELINE.map(([at, title, note, slide, h], i) => ['t' + (i + 1), { at, title, note, slide, n: i, ...(h ? { hide: true } : {}) }]))
 });
+// Wording fixes for an event created before Dec 28. Only touches text that was never edited.
+export function upgrades(ev) {
+  const o = {}, d = defaultEvent(), T = Object.values(ev.timeline || {}).map(t => t.at + t.title).sort().join();
+  const was = { s03: 'Scan the code with your phone camera\nTap the color of the cone on your table\nPress the big BUZZ button when you know it', s08: 'Psalm 150:6', s23: 'Psalm 65:11', s24: 'Isaiah 43:19' };
+  for (const id in was) if (ev.slides?.[id]?.body === was[id]) o[`slides/${id}/body`] = d.slides[id].body;
+  if (T === Object.values(d.timeline).filter(t => !t.hide).map(t => t.at + t.title).sort().join()) o.timeline = d.timeline;
+  return o;
+}
 
 // Buzz order comes from the server's own clock (t). The host can override with o.
 export function buzzOrder(buzz, teams, tieMs = 150) {
@@ -121,5 +134,11 @@ export function tone(kind) {
 let lock;
 export async function stayAwake() { try { if (document.visibilityState === 'visible' && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') stayAwake(); });
-export const saveSnap = (eid, ev) => LS.set('pp.snap', JSON.stringify({ eid, at: Date.now(), ev }));
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// Latest copy of the event on this device. The TV cannot read the word bank or turn counts, so it keeps the host's.
+export const saveSnap = (eid, ev, keep) => { if (keep) try { const o = JSON.parse(LS.get('pp.snap')); if (o?.eid === eid) for (const k of keep) if (o.ev[k]) ev[k] = o.ev[k]; } catch {} LS.set('pp.snap', JSON.stringify({ eid, at: Date.now(), ev })); };
+// Uploaded pictures are too big for ordinary browser storage, so they get their own offline cache.
+export async function keepMedia(eid, media) { try { const c = await caches.open('ppmedia'); for (const id in media || {}) if (!(await c.match(`media/${eid}/${id}`))) await c.put(`media/${eid}/${id}`, new Response(JSON.stringify(media[id]))); } catch {} }
+export async function loadMedia(eid, slides) { const o = {}; try { const c = await caches.open('ppmedia'); for (const s of Object.values(slides || {})) if (s.media) { const r = await c.match(`media/${eid}/${s.media}`); if (r) o[s.media] = await r.json(); } } catch {} return o; }
+// Everything that changed between two copies of the event, as separate small writes.
+export function changes(was, is, path = '', out = {}) { const obj = v => v && typeof v === 'object'; if (obj(was) && obj(is)) { for (const k of new Set([...Object.keys(was), ...Object.keys(is)])) changes(was[k], is[k], path ? path + '/' + k : k, out); } else if (JSON.stringify(was ?? null) !== JSON.stringify(is ?? null)) out[path] = is ?? null; return out; }
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) navigator.serviceWorker.register('sw.js').catch(() => {});

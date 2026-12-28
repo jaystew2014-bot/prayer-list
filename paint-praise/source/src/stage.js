@@ -9,6 +9,7 @@ export function qrSVG(text) {
 }
 const brush = (cls, inner, i = 1, style = '') => `<div class="brush ${cls}" style="${style}"><i class="pt m${(i % 4) + 1}"></i><div class="in">${inner}</div></div>`;
 const tokens = (s, S) => { const g = S.settings; return esc(s).replace(/\{(\w+)\}/g, (m, k) => ({ ans: g.ansSecs, turn: g.turnSecs, chal: g.chalSecs, chalpts: g.challenge }[k] ?? m)); };
+const tvNum = n => num(n).replace('−', '-');   // the display font’s hyphen is bolder than its minus sign
 const lines = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean);
 const dayText = d => { try { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); } catch { return ''; } };
 
@@ -21,9 +22,9 @@ function slideHTML(s, S) {
       const mark = w.length === 2 ? `<span class="w1">${esc(w[0])}</span><span class="amp"><i class="sp"></i><b>&amp;</b></span><span class="w2">${esc(w[1])}</span>` : `<span class="w2">${t}</span>`;
       return `<div class="c brand"><p class="org">${esc(S.meta.org)}</p><h1 class="mark fit" data-max="250">${mark}</h1>${brush('tag', esc(S.meta.tagline), 2, '--team:var(--plum);--ink:var(--ivory)')}<p class="when">${esc(dayText(S.meta.date))} &nbsp;•&nbsp; ${esc(S.meta.time)}</p></div>`;
     }
-    case 'join': return `<div class="join"><div class="jl"><h1 class="fit" data-max="150">${t}</h1><ol><li><span>Open your phone <b>camera</b></span></li><li><span>Point it at this <b>square</b></span></li><li><span>Tap your cone’s <b>color</b></span></li></ol><p class="url">${esc(joinURL().replace(/^https?:\/\//, ''))}</p></div><div class="qr">${qrSVG(joinURL())}</div><div class="joined"></div></div>`;
+    case 'join': return `<div class="join"><div class="jl"><h1 class="fit" data-max="124" data-h="135">${t}</h1><ol><li><span>Open your phone <b>camera</b></span></li><li><span>Point it at this <b>square</b></span></li><li><span>Tap the <b>link</b> that pops up</span></li><li><span>Tap your cone’s <b>color</b></span></li></ol><p class="url">${esc(joinURL().replace(/^https?:\/\//, ''))}</p></div><div class="qr">${qrSVG(joinURL())}</div><div class="joined"></div></div>`;
     case 'steps': return `<div class="l"><h1 class="fit" data-max="150">${t}</h1><div class="steps">${items.map((x, i) => `<div class="step"><span class="n s${i % 3}"><i></i><b>${i + 1}</b></span><p>${x}</p></div>`).join('')}</div></div>`;
-    case 'timeline': return `<div class="l tl"><h1 class="fit" data-max="130">${t}</h1><div class="rows">${list(S.timeline).map((x, i) => `<div class="row"><b>${clock(x.at)}</b><i class="d${i % 4}"></i><span>${esc(x.title)}</span></div>`).join('')}</div></div>`;
+    case 'timeline': return `<div class="l tl"><h1 class="fit" data-max="130">${t}</h1><div class="rows">${list(S.timeline).filter(x => !x.hide).map((x, i) => `<div class="row"><b>${clock(x.at)}</b><i class="d${i % 4}"></i><span>${esc(x.title)}</span></div>`).join('')}</div></div>`;
     case 'list': return `<div class="l"><h1 class="fit" data-max="140">${t}</h1><ul class="items ${items.length > 4 ? 'many' : ''}">${items.map((x, i) => `<li><i class="d${i % 4}"></i><span>${x}</span></li>`).join('')}</ul></div>`;
     case 'verse': return `<div class="c verse"><h1 class="fit" data-max="150">${t}</h1><p class="ref">${b}</p></div>`;
     case 'title': return `<div class="c gt">${eb}${brush('big', `<h1 class="fit" data-max="210">${t}</h1>`, 0, '--team:var(--rose);--ink:var(--ivory)')}<p class="sub">${b}</p></div>`;
@@ -100,40 +101,40 @@ export class Stage {
     const el = $('.tiles', this.scene); if (!el) return;
     const S = this.S, R = ranking(scores(S.ledger, S.teams).total, S.teams), any = R.some(t => t.score), n = R.length;
     const cols = n <= 8 ? 2 : n <= 15 ? 3 : n <= 24 ? 4 : 5, rows = Math.ceil(n / cols), h = Math.min(190, Math.floor(810 / Math.max(rows, 1)));
-    el.style.cssText = `--cols:${cols};--h:${h}px`; el.dataset.size = h < 125 ? 's' : cols > 2 ? 'm' : 'l';
+    el.style.cssText = `--cols:${cols};--h:${h}px`; el.dataset.size = cols > 3 ? 'x' : h < 125 ? 's' : cols > 2 ? 'm' : 'l';
     if (!n) { el.innerHTML = '<p class="sub">Teams will appear here</p>'; return; }
     const key = R.map(t => t.id).sort().join() + R.map(t => t.name + t.color).sort().join(), W = 1700 / cols;
     const place = i => `translate(${(i % cols) * W}px,${Math.floor(i / cols) * h}px)`;
     if (el.dataset.key !== key) {
       el.dataset.key = key; this.shown = {};
-      el.innerHTML = R.map((t, i) => `<div class="tile" data-id="${t.id}" style="${teamStyle(t)};width:${W}px;height:${h}px;transform:${place(i)};--d:${i * 45}ms"><span class="rk"></span>${brush('tb', `<span class="nm">${esc(t.name)}</span><span class="sc"></span>`, i)}</div>`).join('');
+      el.innerHTML = R.map((t, i) => `<div class="tile" data-id="${t.id}" style="${teamStyle(t)};width:${W}px;height:${h}px;transform:${place(i)};--d:${i * 45}ms"><span class="rk"></span>${brush('tb', `<span class="nm" style="--sq:${Math.min(1, 9 / Math.max(t.name.length, 1)).toFixed(2)}">${esc(t.name)}</span><span class="sc"></span>`, [0, 2][i % 2])}</div>`).join('');
     }
     R.forEach((t, i) => {
       const x = $(`[data-id="${CSS.escape(t.id)}"]`, el); x.style.transform = place(i);
       $('.rk', x).textContent = any ? t.rank : ''; x.classList.toggle('lead', any && t.rank === 1 && t.score > 0);
       if (this.shown[t.id] !== t.score) { const old = this.shown[t.id]; this.shown[t.id] = t.score; const sc = $('.sc', x);
-        if (old === undefined) sc.textContent = num(t.score); else { x.classList.remove('hit'); void x.offsetWidth; x.classList.add('hit'); setTimeout(() => { sc.textContent = num(this.shown[t.id]); }, this.fx() === 'full' ? 260 : 0); } }
+        if (old === undefined) sc.textContent = tvNum(t.score); else { x.classList.remove('hit'); void x.offsetWidth; x.classList.add('hit'); setTimeout(() => { sc.textContent = tvNum(this.shown[t.id]); }, this.fx() === 'full' ? 260 : 0); } }
     });
   }
   game() {
     const S = this.S, L = S.live, T = S.teams, g = L.game, O = buzzOrder(S.buzz?.[L.round], T, S.settings.tieMs), up = T[L.turn];
     const el = $('.game', this.scene); if (!el) return;
-    const solo = !O.length && !L.open; el.classList.toggle('solo', solo); el.classList.toggle('many', O.length > 7);
+    const solo = !O.length && !L.open; el.classList.toggle('solo', solo); el.classList.toggle('many', O.length > 9);
     $('.gname', el).textContent = GAMES[g] || 'Game';
     let main, mk;
     if (g === 'word' && L.word) { mk = 'w' + L.round + L.word + solo; main = brush('big word', `<h1 class="fit" data-max="${solo ? 330 : 250}" data-w="${solo ? 1300 : 860}" data-h="380">${esc(L.word)}</h1>`, 0, '--team:var(--plum);--ink:var(--ivory)'); }
     else if (g !== 'word' && up && solo) { mk = 'u' + L.turn + L.chal; main = `<p class="eyebrow">${L.chal ? 'Challenge round' : 'Now playing'}</p>` + brush('big', `<h1 class="fit" data-max="240" data-w="1300">${esc(up.name)} Team</h1>`, 1, teamStyle(up)); }
     else { const m = L.open || O.length ? (g === 'practice' ? 'Practice! Press BUZZ' : 'Press BUZZ!') : g === 'word' ? 'Get ready to sing' : g === 'practice' ? 'Get your buzzers ready' : 'Listen for your team'; mk = 'm' + m + solo; main = `<h1 class="fit" data-max="190" data-w="${solo ? 1740 : 1080}">${m}</h1>`; }
     if (mk !== this.mainKey) { this.mainKey = mk; const mEl = $('.main', el); mEl.innerHTML = main; mEl.classList.remove('in'); void mEl.offsetWidth; mEl.classList.add('in'); this.fit(mEl); }
-    const st = L.res && Object.values(L.res).includes('yes') ? ['good', `${esc(T[Object.keys(L.res).find(k => L.res[k] === 'yes')]?.name || '')} got it!`] : up && O.length ? ['turn', `${esc(up.name)}, it’s your turn!`] : O.length > 7 && O[0].tie && !L.tieOk ? ['shut', 'Too close to call!'] : L.open ? ['open', 'Buzzers are open!'] : O.length ? ['shut', 'Buzzers are closed'] : solo && g !== 'word' && up ? ['', ''] : ['wait', 'Get ready…'];
+    const st = L.res && Object.values(L.res).includes('yes') ? ['good', `${esc(T[Object.keys(L.res).find(k => L.res[k] === 'yes')]?.name || '')} got it!`] : up && O.length ? ['turn', L.sing === L.turn ? `${esc(up.name)} is singing!` : `${esc(up.name)}, it’s your turn!`] : O.length > 9 && O[0].tie && !L.tieOk ? ['shut', 'Too close to call!'] : L.open ? ['open', 'Buzzers are open!'] : O.length ? ['shut', 'Buzzers are closed'] : solo && g !== 'word' && up ? ['', ''] : ['wait', 'Get ready…'];
     const sEl = $('.stat', el), sh = st[1] ? `<span class="${st[0]}" ${st[0] === 'turn' && up ? `style="${teamStyle(up)}"` : ''}>${st[1]}</span>` : ''; if (sEl.dataset.h !== sh) { sEl.dataset.h = sh; sEl.innerHTML = sh; }
     const ol = $('.order', el), have = new Map($$('.bz', ol).map(x => [x.dataset.id, x])), ids = O.map(b => b.id);
     have.forEach((x, id) => { if (!ids.includes(id) || x.dataset.r !== L.round) { x.remove(); have.delete(id); } });
-    const n = Math.max(O.length, 6), twoCol = O.length > 7, h = twoCol ? Math.min(118, 820 / Math.ceil(O.length / 2)) : Math.min(134, 830 / n);
+    const n = Math.max(O.length, 6), twoCol = O.length > 9, h = twoCol ? Math.min(118, 820 / Math.ceil(O.length / 2)) : Math.min(134, 830 / n);
     O.forEach((b, i) => { let x = have.get(b.id); const t = T[b.id];
       if (!x) { x = document.createElement('div'); x.className = 'bz'; x.dataset.id = b.id; x.dataset.r = L.round; x.innerHTML = `<b class="pl"></b>${brush('bb', `<span class="nm"></span><em></em>`, i)}`; ol.append(x); }
       x.style.cssText = `${teamStyle(t)};height:${h}px;transform:translate(${twoCol ? (i % 2) * 335 : 0}px,${(twoCol ? Math.floor(i / 2) : i) * h}px);width:${twoCol ? 330 : 660}px`;
-      $('.pl', x).textContent = i + 1; $('.nm', x).textContent = t.name;
+      $('.pl', x).textContent = i + 1; $('.nm', x).textContent = t.name; $('.nm', x).style.setProperty('--sq', Math.min(1, 9 / t.name.length).toFixed(2));
       const r = L.res?.[b.id], turn = L.turn === b.id; x.classList.toggle('no', r === 'no'); x.classList.toggle('now', turn && !r); x.classList.toggle('yes', r === 'yes'); x.classList.toggle('tie', b.tie && !L.tieOk && !r);
       $('em', x).textContent = r === 'yes' ? '✓' : r === 'no' ? '✕' : b.tie && !L.tieOk ? (twoCol ? '' : 'Too close!') : turn ? 'Go!' : i && O[i - 1].id === L.turn && !L.res?.[L.turn] ? 'Next' : ''; });
   }
@@ -148,8 +149,8 @@ export class Stage {
   }
   toasts() {
     const led = this.S.ledger || {};
-    if (!this.seen) { if (this.S.ready !== false) this.seen = new Set(Object.keys(led)); return; }
-    for (const [id, e] of Object.entries(led)) { if (this.seen.has(id)) continue; this.seen.add(id); const t = this.S.teams[e.team]; if (!t || e.undone || e.quiet || this.mini) continue;
+    if (!this.seen) { if (this.S.ready !== false) this.seen = new Set(Object.entries(led).map(([id, e]) => id + e.at)); return; }
+    for (const [id, e] of Object.entries(led)) { if (this.seen.has(id + e.at)) continue; this.seen.add(id + e.at); const t = this.S.teams[e.team]; if (!t || e.undone || !e.pts || e.quiet || this.mini) continue;
       if (this.S.settings.sound && e.pts > 0) tone('good');
       if (this.kind === 'board' || this.slide?.type === 'board' || this.kind === 'winner') continue;
       const tot = scores(led, this.S.teams), score = e.game === 'practice' ? null : tot.total[e.team];

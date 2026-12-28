@@ -1,6 +1,6 @@
 import { openStore, mode, LS } from './store.js';
 import { Stage } from './stage.js';
-import { $, EVENT_ID, stayAwake, tone, saveSnap } from './core.js';
+import { $, EVENT_ID, stayAwake, tone, saveSnap, keepMedia, loadMedia } from './core.js';
 const S = { ready: false }, bar = $('#net'), start = $('#start');
 const stage = new Stage($('#stage'));
 let store, eid, stops = [], need;
@@ -13,12 +13,14 @@ function open(id) {
       S[k] = v; need.delete(k);
       if (k === 'live' && v?.round !== round) { round = v?.round; buzzStop?.(); S.buzz = {}; if (round) buzzStop = store.sub(`events/${eid}/buzz/${round}`, b => { S.buzz = { [round]: b || {} }; if (S.ready) show(); }); }
       if (!need.size && !S.ready) { S.ready = true; $('#boot').hidden = true; }
+      if (k === 'media' && v && store.kind === 'online') keepMedia(id, v);
+      if (k === 'slides' && store.kind === 'local') loadMedia(id, v).then(m => { S.media = { ...m, ...S.media }; if (S.ready) show(); });
       if (S.ready) show();
     }));
   stops.push(() => buzzStop?.());
   store.presence(`events/${eid}/presence/${store.uid}`, 'tv');
 }
-setInterval(() => { if (S.ready && eid && store.kind === 'online') saveSnap(eid, { live: S.live, teams: S.teams, slides: S.slides, settings: S.settings, meta: S.meta, timeline: S.timeline, ledger: S.ledger }); }, 5000);
+setInterval(() => { if (S.ready && eid && store.kind === 'online') saveSnap(eid, { live: S.live, teams: S.teams, slides: S.slides, settings: S.settings, meta: S.meta, timeline: S.timeline, ledger: S.ledger }, ['words', 'turns']); }, 5000);
 addEventListener('storage', e => { if (e.key === 'pp.mode') location.reload(); });
 const full = async () => { try { await document.documentElement.requestFullscreen(); } catch {} };
 start.onclick = () => { start.hidden = true; full(); stayAwake(); tone('tap'); };
