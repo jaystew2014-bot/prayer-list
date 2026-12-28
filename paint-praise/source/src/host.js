@@ -10,7 +10,7 @@ const THEN = { s11: 'practice', s12: 'lyric', s17: 'word', s19: 'winner' }, then
 // What the host does or says at each built-in slide. Editable per slide ("cue").
 const CUES = { s01: 'Welcome everyone while they find a table.', s02: 'Ask each table to pick one phone, scan the code and tap their cone’s color.', s03: 'Walk through the three steps for anyone who needs help.', s04: 'Make sure every table has one phone ready.', s05: 'Tell everyone the plan for the night, then have the opening prayer.', s06: 'Turn on the gospel music and let everyone paint.', s07: 'Get the tables talking while they paint.', s08: 'Leave this up while people paint.', s09: 'Send people to get refreshments.', s10: 'Turn the music down and get everyone’s attention.', s11: 'Tell every table to pick up their phone.', s12: 'Read the rules out loud. Have the game cards in your hand.', s13: 'Read out the scores so far.', s14: 'Turn the music back up.', s15: 'Leave this up while people paint.', s16: 'Turn the music down for Game 2.', s17: 'Read the rules out loud. Remind them to sing, not just say it.', s18: 'Invite each table to hold up their paintings.', s19: 'Build the suspense, then announce the winner.', s20: 'Thank everyone for playing.', s21: 'Hand over to Pastor Stewart.', s22: 'Invite people to share good news from 2026.', s23: 'Leave this up during praise.', s24: 'Look ahead to 2027.', s25: 'Pastor Stewart leads prayer.', s26: 'Wish everyone a Happy New Year!' };
 const cueOf = s => s ? s.cue ?? CUES[s.id] ?? '' : '';
-let store, eid, stops = [], buzzStop, stage, tab = 'game', built = false, online = true, lastTap = 0;
+let store, eid, stops = [], buzzStop, stage, stage2, tab = 'game', built = false, online = true, lastTap = 0;
 const E = p => `events/${eid}/${p}`, cfg = () => ({ ...SETTINGS, ...S.settings }), L = () => S.live || {}, now = () => store.now();
 const upd = o => store.upd(Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v]))).catch(e => say('That did not save. ' + (/PERMISSION/i.test(e.message) ? 'Please sign in again.' : 'Check the connection.')));
 let mt; const say = t => { const m = $('#msg'); m.textContent = t; m.className = 'on'; clearTimeout(mt); mt = setTimeout(() => { m.className = ''; }, 3200); };
@@ -251,8 +251,8 @@ function insert(items, afterId) { const a = list(S.slides), i = a.findIndex(s =>
 /* ---------- screens ---------- */
 function shell() {
   document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear();
-  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="frame"><div id="mini"></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
-  stage = new Stage($('#mini'), { mini: true });
+  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><div id="frame"><div id="mini"></div></div></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><div id="frame2"><div id="mini2"></div></div></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
+  stage = new Stage($('#mini'), { mini: true }); stage2 = new Stage($('#mini2'), { mini: true });
 }
 const panels = new Map();
 const paint = (id, h) => { if (panels.get(id) === h) return; panels.set(id, h); const el = $(id), y = [...el.querySelectorAll('[data-keep]')].map(x => x.scrollTop); el.innerHTML = h; el.querySelectorAll('[data-keep]').forEach((x, i) => { x.scrollTop = y[i] || 0; }); };
@@ -260,7 +260,20 @@ const btn = (a, l, c = '', id = '') => `<button class="${c}" data-a="${a}" data-
 function renderAll() {
   if (!built || !S.ready) return;
   stage.set({ ...S, buzz: { [L().round]: S.buzz || {} }, now });
-  top(); easyPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
+  nextPreview(); top(); easyPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
+}
+// Works out what the TV will show after the next step, for the "Coming up next" picture.
+function nextPreview() {
+  const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === curSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next';
+  if ((l.view === 'board' || l.view === 'join') && l.prev) v = { ...l, view: l.prev };
+  else if (l.view === 'game' && l.game === 'word' && nextWord()) { v = { ...base, view: 'game', game: 'word', word: nextWord().w }; t = 'Next word'; }
+  else if (l.view === 'game' && l.game === 'lyric' && T.length) { v = { ...base, view: 'game', game: 'lyric', turn: T[(T.findIndex(x => x.id === l.turn) + 1) % T.length].id }; t = 'Next table'; }
+  else if (l.view === 'slides' || l.view === 'board') {
+    const go = thenOf(s); if (go && go !== 'winner') v = { ...base, view: 'game', game: go };
+    if (go === 'winner') { const R = ranking(scores(S.ledger, S.teams).total, S.teams), top = R.filter(x => x.rank === 1); if (R[0]?.score) v = { ...base, view: 'winner', winner: { teams: top.map(x => x.id), score: R[0].score, next: [] } }; }
+  }
+  $('#nxbox').hidden = !v; $('#nxl').textContent = t;
+  if (v) stage2.set({ ...S, live: v, buzz: v.round === l.round ? { [l.round]: S.buzz || {} } : {}, now });
 }
 function top() {
   const s = sched(), P = Object.values(S.presence || {}), tv = P.filter(p => p.role === 'tv' && p.on).length, d = s.left, today = d < 12 * 36e5;
