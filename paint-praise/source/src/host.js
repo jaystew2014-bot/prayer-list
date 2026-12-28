@@ -1,5 +1,5 @@
 // Host dashboard: runs the whole evening.
-import { openStore, LS, hasFirebase } from './store.js';
+import { openStore, LS, hasFirebase, dig } from './store.js';
 import { Stage } from './stage.js';
 import { unzipSync } from 'fflate';
 import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap, upgrades, changes, keepMedia, loadMedia } from './core.js';
@@ -28,7 +28,8 @@ const leave = () => ({ 'live/open': false, ...clearGameTimer(), ...(L().tb ? { '
 // Game 1 turns are counted when a table's timer starts, whether or not they score.
 const turnsOf = id => Object.keys(S.turns?.c?.[id] || {}).length;
 function nextTable() { const T = activeTeams(S.teams), k = T.findIndex(t => t.id === L().turn), a = T.map((_, i) => T[(k + 1 + i) % T.length]).filter(t => T.length < 2 || t.id !== L().turn), min = Math.min(...a.map(t => turnsOf(t.id))); return a.find(t => turnsOf(t.id) === min); }
-const timeUp = grace => { const t = L().timer; return !!(t && t.kind === 'round' && !L().chal && L().lmode !== 'buzz' && t.run && now() - t.at - t.left > grace); };
+// Pausing or clearing a timer that already ran out does not reopen the turn.
+const timeUp = grace => { const l = L(), t = l.timer; if (l.game !== 'lyric' || l.lmode === 'buzz') return false; if (t && t.kind === 'round') return t.run ? now() - t.at - t.left > grace : t.left <= 0; return !!(l.turn && l.round && S.turns?.c?.[l.turn]?.[l.round]); };
 const newRound = (x = {}) => upd({ ...roundOff, ...clearGameTimer(), 'live/round': rid(), 'live/view': 'game', ...x });
 const words = () => list(S.words), nextWord = () => words().find(w => !w.used);
 const showWord = w => { if (!w) return say('Every word has been used. Add more or reset them in Setup.'); newRound({ 'live/game': 'word', 'live/word': w.w, 'live/wid': w.id, [`words/${w.id}/used`]: 'yes' }); };
@@ -94,8 +95,8 @@ const A = {
   late(e) { modal('Time is up', `<p>Count one more answer for <b>${esc(team(e.id).name)}</b>?</p><div class="yn three">${btn('lright', `Right<small>${pts(cfg().right)}</small>`, 'good', e.id)}${btn('lwrong', `Wrong<small>${pts(minus('wrong')) || '0'}</small>`, 'badb', e.id)}${btn('lpass', `Pass<small>${pts(minus('pass')) || '0'}</small>`, 'badb', e.id)}</div>${btn('x', 'No, leave the score', 'wide')}`); },
   lright(e) { dlg.close(); award(e.id, cfg().right, 'Correct (late)'); }, lwrong(e) { dlg.close(); award(e.id, minus('wrong'), 'Wrong (late)'); }, lpass(e) { dlg.close(); award(e.id, minus('pass'), 'Pass (late)'); },
   endlyric() { const T = activeTeams(S.teams), mx = Math.max(0, ...T.map(t => turnsOf(t.id))), short = T.filter(t => turnsOf(t.id) < mx); if (!short.length) return step(1); modal('End Game 1?', `<p><b>${short.map(t => esc(t.name)).join(', ')}</b> ${short.length === 1 ? 'has' : 'have'} had fewer turns than the other tables.</p><div class="stack">${btn('endgo', 'End Game 1 anyway')}${btn('x', 'Keep playing', 'go')}</div>`); }, endgo() { dlg.close(); step(1); },
-  right(e) { if (timeUp(1500)) return A.late(e); award(e.id, cfg().right, 'Correct'); }, wrong(e) { if (timeUp(1500)) return A.late(e); award(e.id, minus('wrong'), 'Wrong'); }, pass(e) { if (timeUp(1500)) return A.late(e); award(e.id, minus('pass'), 'Pass'); }, challenge(e) { const c = L().chal || L().round; if (L().chalWon === c) return say('That challenge was already counted.'); award(e.id, cfg().challenge, 'Challenge won', { 'live/chalWon': c, ...clearGameTimer() }, `c${c}`); },
-  pause() { const t = L().timer; if (!t) return; upd(t.run ? { 'live/timer/run': false, 'live/timer/left': timerLeft(t, now()) } : { 'live/timer/run': true, 'live/timer/at': store.ts }); },
+  right(e) { if (timeUp(1500)) return A.late(e); award(e.id, cfg().right, 'Correct'); }, wrong(e) { if (timeUp(1500)) return A.late(e); award(e.id, minus('wrong'), 'Wrong'); }, pass(e) { if (timeUp(1500)) return A.late(e); award(e.id, minus('pass'), 'Pass'); }, challenge(e) { const c = L().chal || L().round; if (L().chalWon === c) return say('That challenge was already counted.'); if (!L().chal && timeUp(1500)) return say('Time is up. Start the challenge timer first.'); award(e.id, cfg().challenge, 'Challenge won', { 'live/chalWon': c, ...clearGameTimer() }, `c${c}`); },
+  pause() { const t = L().timer; if (!t) return; if (timerLeft(t, now()) <= 0) return say('Time is already up.'); upd(t.run ? { 'live/timer/run': false, 'live/timer/left': timerLeft(t, now()) } : { 'live/timer/run': true, 'live/timer/at': store.ts }); },
   stop() { const t = L().timer; upd({ 'live/timer': null, ...(t?.kind === 'round' && !L().chal && L().turn && timerLeft(t, now()) > 0 ? { [`turns/c/${L().turn}/${L().round}`]: null } : {}) }); },   // a cleared timer was a false start, not a turn
   act(e) { timer('activity', +e.id * 60, e.v || 'Time left'); }, actnext() { const n = sched().next; if (!n) return; const s = Math.round((n.ms - now()) / 1000); if (s < 30 || s > 7200) return say('The next activity is not close enough for a countdown yet.'); timer('activity', s, 'Until ' + n.title); },
   plus(e) { score(e.id, 1); }, plus3(e) { score(e.id, 3); }, minus(e) { score(e.id, -1); }, undo,
@@ -203,10 +204,10 @@ function easyPanel() {
   else if (v === 'join' && l.prev) h = line(`${phones} of ${T.length} tables have joined.`) + big('ezback', 'Go back');
   else if (v === 'winner') h = line('The winner is on the TV!') + big('next', 'Next', nx ? esc(nx.title) : '');
   else if (v === 'game' && g === 'lyric') {
-    const up = l.turn && team(l.turn) ? l.turn : null, k = T.findIndex(t => t.id === up), n = nextTable() || T[0], even = T.length && turnsOf(T[0].id) > 0 && T.every(t => turnsOf(t.id) === turnsOf(T[0].id)), over = timeUp(0), run = l.timer && l.timer.kind === 'round', led = Object.values(S.ledger || {}).filter(e => !e.undone), tally = led.filter(e => e.r && e.r === l.round).reduce((x, e) => x + e.pts, 0), wonC = l.chal && l.chalWon === l.chal, onward = even ? big('endlyric', 'End Game 1', `Every table has had ${turnsOf(T[0].id)} ${turnsOf(T[0].id) === 1 ? 'turn' : 'turns'}`) + more(btn('upteam', `Play another round: ${esc(n?.name)}`, '', n?.id)) : big('upteam', `Next table: ${esc(n?.name)}`, '', n?.id);
+    const up = l.turn && team(l.turn) ? l.turn : null, k = T.findIndex(t => t.id === up), n = nextTable() || T[0], even = T.length && turnsOf(T[0].id) > 0 && T.every(t => turnsOf(t.id) === turnsOf(T[0].id)), over = !l.chal && timeUp(0), run = l.timer && l.timer.kind === 'round', led = Object.values(S.ledger || {}).filter(e => !e.undone), tally = led.filter(e => e.r && e.r === l.round).reduce((x, e) => x + e.pts, 0), wonC = l.chal && l.chalWon === l.chal, onward = even ? big('endlyric', 'End Game 1', `Every table has had ${turnsOf(T[0].id)} ${turnsOf(T[0].id) === 1 ? 'turn' : 'turns'}`) + more(btn('upteam', `Play another round: ${esc(n?.name)}`, '', n?.id)) : big('upteam', `Next table: ${esc(n?.name)}`, '', n?.id);
     if (!up) h = line('Game 1. Call the first table up.') + big('upteam', `${esc(n?.name || '')} table is up`, '', n?.id);
     else if (wonC) h = line(`<b>${nm(up)}</b> won the challenge! ${pts(c.challenge)}`) + onward;
-    else if (run && over) h = line(`Time is up for <b>${nm(up)}</b>. This turn: <b>${pts(tally) || 0}</b>`) + onward + more(btn('late', 'Count one more answer', '', up));
+    else if (over) h = line(`Time is up for <b>${nm(up)}</b>. This turn: <b>${pts(tally) || 0}</b>`) + onward + more(btn('late', 'Count one more answer', '', up));
     else if (!run) h = line(`<b>${nm(up)}</b> is up. Get your cards ready.`) + big('turn60', `Start ${c.turnSecs} seconds`, 'Then read the cards') + more(btn('chal30', `Challenge round: ${c.chalSecs} seconds for ${pts(c.challenge)}`));
     else { const ans = l.chal ? `<div class="yn">${btn('challenge', `Won it<small>${pts(c.challenge)}</small>`, 'good', up)}${btn('upteam', 'Didn’t win', 'badb', n.id)}</div>` : `<div class="yn three">${btn('right', `Right<small>${pts(c.right)}</small>`, 'good', up)}${btn('wrong', `Wrong<small>${pts(minus('wrong')) || '0'}</small>`, 'badb', up)}${btn('pass', `Pass<small>${pts(minus('pass')) || '0'}</small>`, 'badb', up)}</div>`;
       h = line(l.chal ? `<b>${nm(up)}</b> challenge` : `<b>${nm(up)}</b> is answering. Tap for each card.`) + tmc + ans + `<p class="ezo">${nm(up)} this turn: <b>${pts(tally) || 0}</b></p>` + more(btn('upteam', `Next table: ${esc(n.name)}`, '', n.id)); }
@@ -371,19 +372,25 @@ function setupPanel() {
 setInterval(() => { if (!built || !S.ready) return; const t = L().timer, left = timerLeft(t, now()); $$('[data-tm] b').forEach(b => { b.textContent = left <= 0 ? 'Time!' : mmss(left); b.parentElement.classList.toggle('low', left <= 5000); }); }, 100);
 setInterval(() => { if (built && S.ready) { top(); easyPanel(); showPanel(); } }, 1000);
 setInterval(() => { if (S.ready && store.kind === 'online') saveSnap(eid, snap()); }, 5000);
-// Sends no-internet changes back without touching anything that changed online in the meantime.
+// Sends no-internet changes back. Anything that was ALSO changed online in the meantime is left as it is online,
+// and the host is told, so neither copy is ever overwritten silently.
 async function sendBack(id) {
   const mine = JSON.parse(LS.get('pp.local'))?.events?.[id]; let base = null; try { const b = JSON.parse(LS.get('pp.base')); if (b.id === id) base = b.ev; } catch {}
-  if (!mine) return 0; const o = {}, P = `events/${id}/`, on = await store.get(P + 'ledger') || {}, live = await store.get(P + 'live');
-  if (!base) { for (const k in mine.ledger || {}) if (!on[k]) o[`${P}ledger/${k}`] = mine.ledger[k]; }
-  else {
-    for (const k of ['ledger', 'teams', 'words', 'turns', 'settings', 'timeline', 'slides']) for (const [p, v] of Object.entries(changes(base[k] || {}, mine[k] || {}))) o[`${P}${k}/${p}`] = v;
-    const same = JSON.stringify(changes(base.live || {}, live || {})) === '{}';   // nobody ran the show online while we were away
-    if (same && mine.live) { o[P + 'live'] = mine.live; const r = mine.live.round; if (r && mine.buzz?.[r]) o[`${P}buzz/${r}`] = mine.buzz[r]; }
+  if (!mine) return 0; const o = {}, P = `events/${id}/`, J = v => JSON.stringify(v ?? null), clash = [], KS = base ? ['ledger', 'teams', 'words', 'turns', 'settings', 'timeline', 'slides'] : ['ledger'];
+  const got = await Promise.all([...KS, 'live'].map(k => store.get(P + k))), on = Object.fromEntries(KS.map((k, i) => [k, got[i] || {}])), live = got[KS.length], sig = e => e ? J([e.team, e.pts, !!e.undone, e.game]) : 'null';
+  for (const k in mine.ledger || {}) { const m = mine.ledger[k], w = on.ledger[k], b = base?.ledger?.[k]; if (sig(m) === sig(b) || sig(m) === sig(w)) continue; if (sig(w) === sig(b)) o[`${P}ledger/${k}`] = m; else clash.push({ m, w }); }
+  for (const k of KS.slice(1)) for (const [p, v] of Object.entries(changes(base[k] || {}, mine[k] || {}))) { const w = dig(on[k], p); if (J(w) === J(v)) continue; if (Object.keys(changes(dig(base[k], p), w)).length) { if (k !== 'words' && k !== 'turns') clash.push({ k }); } else o[`${P}${k}/${p}`] = v; }
+  if (base && mine.live && !Object.keys(changes(base.live || {}, live || {})).length) { o[P + 'live'] = mine.live; const r = mine.live.round; if (r && mine.buzz?.[r]) o[`${P}buzz/${r}`] = mine.buzz[r]; }   // nobody ran the show online while we were away
+  if (clash.length) {
+    const T = { ...mine.teams, ...on.teams }, say1 = e => !e ? 'not there' : e.undone ? 'undone' : e.pts ? pts(e.pts) : 'no points', L = clash.filter(c => !c.k).map(({ m, w }) => `<b>${esc(T[(w || m).team]?.name || 'A team')}</b>: this MacBook had ${say1(m)}, the other device had ${say1(w)}`);
+    if (clash.some(c => c.k)) L.push('Team names, settings or slides were also changed on both.');
+    LS.set('pp.clash', JSON.stringify(L));
   }
   if (Object.keys(o).length) await store.upd(o);
-  return Object.keys(mine.ledger || {}).filter(k => !on[k]).length;
+  return Object.keys(o).filter(k => k.startsWith(P + 'ledger/')).length;
 }
+function clashDlg() { let L; try { L = JSON.parse(LS.get('pp.clash')); } catch {} if (L?.length) modal('Please check these scores', `<p>The same thing was changed in two places while the internet was out. <b>We kept the other device’s version.</b> Everything else was combined.</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul><p>Compare with your paper score sheet. To fix a score, tap the team’s name, then <b>Correct the score</b>.</p>${btn('clashok', 'OK, I checked', 'go wide')}`); }
+A.clashok = () => { LS.del('pp.clash'); dlg.close(); };
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (b.closest('#easy,#game')) { if (Date.now() - lastMain < 400) return; lastMain = Date.now(); }   // a double tap must not hit the button that just appeared
@@ -397,7 +404,6 @@ function open(id) {
   if (id === eid) return; eid = id; stops.forEach(f => f()); buzzStop?.(); stops = []; for (const k of Object.keys(S)) delete S[k]; shell(); let round; const need = new Set(KEYS);
   let raf; const soon = () => { cancelAnimationFrame(raf); clearTimeout(soon.t); raf = requestAnimationFrame(renderAll); soon.t = setTimeout(renderAll, 60); };
   for (const k of KEYS) stops.push(store.sub(E(k), v => { S[k] = v; need.delete(k); if (k === 'live' && v?.round !== round) { round = v?.round; buzzStop?.(); S.buzz = {}; if (round) buzzStop = store.sub(E('buzz/' + round), b => { S.buzz = b || {}; soon(); }); } if (!need.size) S.ready = true; if (k === 'media' && v && store.kind === 'online') keepMedia(id, v); if (k === 'slides' && store.kind === 'local') loadMedia(id, v).then(m => { S.media = { ...m, ...S.media }; soon(); }); soon(); }, () => { if (k === 'turns') { need.delete(k); if (!need.size) S.ready = true; return soon(); } built = false; loginScreen('Your sign-in ended. Please enter the passcode.'); }));
-  store.presence(E(`presence/${store.uid}`), 'host');
 }
 async function begin() {
   const push = LS.get('pp.push');
@@ -405,7 +411,7 @@ async function begin() {
   let cur = await store.get('current');
   if (!cur || !(await store.get(`events/${cur}/meta`))) { cur = EVENT_ID; const d = defaultEvent(); await store.upd({ [`events/${cur}`]: d, [`index/${cur}`]: { name: d.meta.name, date: d.meta.date } }); await store.upd({ current: cur }); }
   await fixWording(await store.get('current'));
-  stayAwake(); store.sub('current', v => v && open(v));
+  stayAwake(); store.sub('current', v => v && open(v)); clashDlg();
 }
 async function fixWording(id) { try { const [slides, timeline] = await Promise.all([store.get(`events/${id}/slides`), store.get(`events/${id}/timeline`)]), u = upgrades({ slides, timeline }); if (Object.keys(u).length) await store.upd(Object.fromEntries(Object.entries(u).map(([k, v]) => [`events/${id}/${k}`, v]))); } catch {} }
 async function loginScreen(note = '') {

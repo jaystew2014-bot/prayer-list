@@ -106,4 +106,4 @@ export class LocalStore {
   }
   kick() {}
 }
-export async function openStore() { const s = mode() === 'online' && hasFirebase() ? new FireStore() : new LocalStore(); await s.ready(); return s; }
+export async function openStore(o) { const s = mode() === 'online' && hasFirebase() ? new FireStore(o) : new LocalStore(); await s.ready(); return s; }
