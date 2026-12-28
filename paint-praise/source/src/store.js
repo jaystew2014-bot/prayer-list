@@ -26,11 +26,12 @@ export class FireStore {
     }
     this.ts = serverTimestamp(); this.off = 0; this.connected = false; this.cbs = new Set();
     onValue(ref(this.db, '.info/serverTimeOffset'), s => { this.off = s.val() || 0; });
-    onValue(ref(this.db, '.info/connected'), s => { this.connected = !!s.val(); if (this.connected) this.ever = true; else this.lost = Date.now(); this.cbs.forEach(f => f(this.connected)); });
-    // Weak Wi-Fi watchdog: Firebase waits longer and longer between tries. Once this device has
-    // connected before, retry with a fresh fast connection every few seconds, and at once when signal returns.
-    this.dog = setInterval(() => { if (this.ever && !this.connected && !this.held && navigator.onLine !== false && Date.now() - this.lost > 6000) { this.lost = Date.now(); this.kick(); } }, 1000);
-    if (typeof addEventListener === 'function') addEventListener('online', () => { if (this.ever && !this.held) this.kick(); });
+    onValue(ref(this.db, '.info/connected'), s => { this.connected = !!s.val(); if (this.connected) { this.ever = true; this.tries = 0; } else this.lost = Date.now(); this.cbs.forEach(f => f(this.connected)); });
+    // Weak Wi-Fi watchdog: start a fresh connection if one hangs, whether it is the first or a dropped one.
+    // Tries alternate between the fast connection and Firebase's fallback, for networks that block the fast one.
+    this.lost = Date.now(); this.tries = 0;
+    this.dog = setInterval(() => { if (!this.connected && !this.held && navigator.onLine !== false && Date.now() - this.lost > 6000) { this.lost = Date.now(); this.kick(this.ever ? this.tries++ % 2 === 1 : this.tries++ % 2 === 0); } }, 1000);
+    if (typeof addEventListener === 'function') addEventListener('online', () => { if (!this.held) this.kick(); });
   }
   async ready() {
     await new Promise(r => { const stop = onAuthStateChanged(this.auth, () => { stop(); r(); }); });
@@ -59,7 +60,7 @@ export class FireStore {
     onValue(r, s => { const v = s.val(); if (v && v.on === false && this.connected) setTimeout(arm, 300); }, () => {});
   }
   // iPhones keep a dead socket after sleeping; force a fresh one when the page wakes up.
-  kick() { LS.del('firebase:previous_websocket_failure'); goOffline(this.db); goOnline(this.db); }
+  kick(fallback) { if (!fallback) LS.del('firebase:previous_websocket_failure'); goOffline(this.db); goOnline(this.db); }
   async close(remove) { clearInterval(this.dog); this.held = true; try { if (remove) await this.auth.currentUser?.delete(); } catch {} goOffline(this.db); await deleteApp(this.app).catch(() => {}); }
   drop() { this.held = true; goOffline(this.db); } resume() { this.held = false; goOnline(this.db); }
 }

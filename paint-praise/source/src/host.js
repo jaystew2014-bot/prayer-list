@@ -4,6 +4,9 @@ import { Stage } from './stage.js';
 import { unzipSync } from 'fflate';
 import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap } from './core.js';
 const app = $('#app'), dlg = $('#dlg'), S = {}, KEYS = ['meta', 'settings', 'live', 'teams', 'slides', 'words', 'timeline', 'ledger', 'claims', 'requests', 'presence', 'media'];
+let simple = LS.get('pp.simple') !== '0';
+// What the big button does after a slide. Editable per slide ("then"); these are the built-in slides.
+const THEN = { s11: 'practice', s12: 'lyric', s17: 'word', s19: 'winner' }, thenOf = s => s ? s.then ?? THEN[s.id] ?? '' : '';
 let store, eid, stops = [], buzzStop, stage, tab = 'game', built = false, online = true, lastTap = 0;
 const E = p => `events/${eid}/${p}`, cfg = () => ({ ...SETTINGS, ...S.settings }), L = () => S.live || {}, now = () => store.now();
 const upd = o => store.upd(Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v]))).catch(e => say('That did not save. ' + (/PERMISSION/i.test(e.message) ? 'Please sign in again.' : 'Check the connection.')));
@@ -54,7 +57,7 @@ function setOrder(ids) { const t0 = Math.min(...Object.values(S.buzz).map(b => b
 const answer = id => timer('answer', cfg().ansSecs, team(id).name, { 'live/turn': id, 'live/view': 'game' });
 
 const A = {
-  tab(e) { tab = e.id; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
+  tab(e) { if (e.id === 'easy') return A.easy(); tab = e.id; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
   prev() { step(-1); }, next() { step(1); }, slides() { upd({ 'live/view': 'slides' }); }, board() { upd({ 'live/view': 'board' }); }, game() { upd({ 'live/view': 'game' }); }, qr() { upd({ 'live/view': 'join' }); },
   slide(e) { goSlide(e.id); }, worship,
   auto() { const on = !L().auto; upd({ 'live/auto': on ? store.ts : null, 'live/slide': curSlide() }); say(on ? 'Slides in this section now change by themselves.' : 'Slides are back to manual.'); },
@@ -90,6 +93,14 @@ const A = {
   resetdlg() { const g = scores(S.ledger, S.teams).by; modal('Reset scores', `<p>Undo can bring these back.</p><div class="stack"><button data-a="reset" data-id="lyric">Reset Lyrically Correct only</button><button data-a="reset" data-id="word">Reset Gospel Word Buzz only</button><button data-a="reset" data-id="practice">Clear practice points</button><button class="danger" data-a="resetall">Reset ALL scores…</button></div>`); },
   reset(e) { dlg.close(); resetScores(e.id); }, resetall() { modal('Reset every score to zero?', `<p>All ${Object.keys(S.teams).length} teams go back to 0.</p><div class="stack"><button class="danger" data-a="resetyes">Yes, reset all scores</button><button data-a="x">No, keep the scores</button></div>`); }, resetyes() { dlg.close(); resetScores(); },
   x() { dlg.close(); },
+  easy() { simple = true; LS.set('pp.simple', '1'); document.body.classList.add('simple'); renderAll(); scrollTo(0, 0); },
+  all() { dlg.close(); simple = false; LS.set('pp.simple', '0'); document.body.classList.remove('simple'); tab = 'game'; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
+  ezgame(e) { newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
+  ezwin() { const R = ranking(scores(S.ledger, S.teams).total, S.teams); if (!R.length) return; if (!R[0].score) return say('Nobody has points yet.'); R.filter(t => t.rank === 1).length > 1 ? winDlg('total') : A.announce({ id: 'total' }); },
+  ezscores() { upd({ 'live/view': 'board', 'live/prev': L().view === 'board' ? L().prev || 'slides' : L().view }); }, ezback() { upd({ 'live/view': L().prev === 'game' ? 'game' : 'slides', 'live/prev': null }); },
+  ezfix() { fixDlg(); }, ezteams() { modal('Which team?', `<div class="chips">${activeTeams(S.teams).map(t => chip(t, 'more')).join('')}</div>`); },
+  ezjump() { let sec = null; modal('Go to a slide', `<div class="jump">${slidesOn().map(s => (s.sec !== sec ? `<h4>${esc(sec = s.sec)}</h4>` : '') + `<button data-a="ezslide" data-id="${s.id}">${esc(s.title || TYPES[s.type])}</button>`).join('')}</div>`); }, ezslide(e) { dlg.close(); goSlide(e.id); },
+  ezundo() { dlg.close(); undo(); }, ezworship() { dlg.close(); worship(); }, ezqr() { dlg.close(); upd({ 'live/view': 'join', 'live/prev': L().view }); },
   editslide(e) { slideDlg(e.id); }, addslide() { slideDlg(null); }, hideslide(e) { upd({ [`slides/${e.id}/on`]: S.slides[e.id].on === false }); }, slideup(e) { swap('slides', e.id, -1); }, slidedown(e) { swap('slides', e.id, 1); },
   delslide(e) { const s = S.slides[e.id]; upd({ [`slides/${e.id}`]: null, ...(s.media ? { [`media/${s.media}`]: null } : {}), ...(L().slide === e.id ? { 'live/slide': slidesOn().find(x => x.id !== e.id)?.id || null } : {}) }); dlg.close(); say('Slide deleted.'); },
   upload() { upDlg(); }, edittime(e) { timeDlg(e.id); }, addtime() { timeDlg(null); }, deltime(e) { upd({ [`timeline/${e.id}`]: null }); dlg.close(); },
@@ -139,7 +150,7 @@ const TYPES = { statement: 'Big message', note: 'Announcement', list: 'List', st
 const after = id => `<label>Place it after<select name="after">${list(S.slides).map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(s.sec)}: ${esc(s.title)}</option>`).join('')}</select></label>`;
 function slideDlg(id) {
   const s = id ? S.slides[id] : { type: 'statement', title: '', body: '', bg: 'a' };
-  modal(id ? 'Edit slide' : 'Add a slide', `<form data-f="slide" data-id="${id || ''}"><label>Kind<select name="type">${Object.entries(TYPES).filter(([k]) => k !== 'image' || s.type === 'image').map(([k, n]) => `<option value="${k}" ${k === s.type ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Title<input name="title" value="${esc(s.title)}" maxlength="120"></label>${s.type === 'image' ? `<label class="chk"><input type="checkbox" name="fill" ${s.fill ? 'checked' : ''}>Fill the whole screen (may crop the edges)</label>` : `<label>Text (for lists, one item per line)<textarea name="body" rows="5">${esc(s.body)}</textarea></label><label>Background<select name="bg">${[['hero', 'Watercolor frame'], ['a', 'Gold corner'], ['b', 'Teal and plum corners'], ['dark', 'Deep plum']].map(([k, n]) => `<option value="${k}" ${k === s.bg ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}<label>Seconds on screen when automatic (blank = ${cfg().slideSecs})<input name="secs" type="number" min="3" max="600" value="${s.secs || ''}"></label>${id ? '' : after(curSlide())}<button class="go">${id ? 'Save slide' : 'Add slide'}</button></form>${id ? `<div class="stack"><button data-a="slide" data-id="${id}">Show on the TV</button><button class="danger" data-a="delslide" data-id="${id}">Delete slide</button></div>` : ''}`);
+  modal(id ? 'Edit slide' : 'Add a slide', `<form data-f="slide" data-id="${id || ''}"><label>Kind<select name="type">${Object.entries(TYPES).filter(([k]) => k !== 'image' || s.type === 'image').map(([k, n]) => `<option value="${k}" ${k === s.type ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label>Title<input name="title" value="${esc(s.title)}" maxlength="120"></label>${s.type === 'image' ? `<label class="chk"><input type="checkbox" name="fill" ${s.fill ? 'checked' : ''}>Fill the whole screen (may crop the edges)</label>` : `<label>Text (for lists, one item per line)<textarea name="body" rows="5">${esc(s.body)}</textarea></label><label>Background<select name="bg">${[['hero', 'Watercolor frame'], ['a', 'Gold corner'], ['b', 'Teal and plum corners'], ['dark', 'Deep plum']].map(([k, n]) => `<option value="${k}" ${k === s.bg ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`}<label>Seconds on screen when automatic (blank = ${cfg().slideSecs})<input name="secs" type="number" min="3" max="600" value="${s.secs || ''}"></label><label>After this slide, the big button…<select name="then">${[['', 'Goes to the next slide'], ['practice', 'Starts the practice round'], ['lyric', 'Starts Game 1'], ['word', 'Starts Game 2'], ['winner', 'Announces the winner']].map(([k, n]) => `<option value="${k}" ${k === thenOf(id && { id, ...s }) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>${id ? '' : after(curSlide())}<button class="go">${id ? 'Save slide' : 'Add slide'}</button></form>${id ? `<div class="stack"><button data-a="slide" data-id="${id}">Show on the TV</button><button class="danger" data-a="delslide" data-id="${id}">Delete slide</button></div>` : ''}`);
 }
 function upDlg() { modal('Upload Canva slides', `<p>In Canva choose Share, Download, then PNG or JPG. You can pick several pictures at once, or the .zip Canva gives you.</p><form data-f="upload"><label>Pictures<input type="file" name="f" accept="image/*,.zip,application/zip" multiple required></label>${after(curSlide())}<label class="chk"><input type="checkbox" name="fill">Fill the whole screen (may crop the edges)</label><button class="go">Upload</button></form><p class="hint">Widescreen (16:9) designs fit the TV best.</p>`); }
 function timeDlg(id) { const t = id ? S.timeline[id] : {}; modal(id ? 'Edit activity' : 'Add activity', `<form data-f="time" data-id="${id || ''}"><label>Start time<input type="time" name="at" value="${t.at || ''}" required></label><label>Activity<input name="title" value="${esc(t.title)}" maxlength="60" required></label><label>Note for the host<input name="note" value="${esc(t.note)}" maxlength="120"></label><label>First slide<select name="slide"><option value="">None</option>${list(S.slides).map(s => `<option value="${s.id}" ${s.id === t.slide ? 'selected' : ''}>${esc(s.sec)}: ${esc(s.title)}</option>`).join('')}</select></label><button class="go">Save</button></form>${id ? `<div class="stack"><button class="danger" data-a="deltime" data-id="${id}">Delete activity</button></div>` : ''}`); }
@@ -150,6 +161,52 @@ function setDlg() {
 function metaDlg() { const m = S.meta || {}; modal('Event details', `<form data-f="meta"><label>Event name<input name="name" value="${esc(m.name)}" maxlength="50" required></label><label>Tagline<input name="tagline" value="${esc(m.tagline)}" maxlength="80"></label><label>Organization<input name="org" value="${esc(m.org)}" maxlength="80"></label><label>Date<input type="date" name="date" value="${m.date}" required></label><label>Time shown on the welcome slide<input name="time" value="${esc(m.time)}" maxlength="40"></label><button class="go">Save</button></form>`); }
 async function evDlg() { const ix = await store.get('index').catch(() => null) || {}; modal('Events', `<div class="stack">${Object.entries(ix).sort((a, b) => (b[1].date || '').localeCompare(a[1].date || '')).map(([id, v]) => `<button data-a="useevent" data-id="${id}" ${id === eid ? 'disabled' : ''}>${esc(v.name)} · ${esc(v.date)}${id === eid ? ' (open now)' : ''}</button>`).join('')}<button class="go" data-a="newevent">Start a new event</button></div>`); }
 
+function fixDlg() {
+  const la = lastAction(), n = Object.keys(S.requests || {}).length;
+  modal('Fix something', `<div class="stack">${la ? btn('ezundo', la.batch ? 'Bring back the reset scores' : `Undo ${esc(team(la.e.team)?.name || '')} ${pts(la.e.pts)}`, 'go') : ''}${btn('ezteams', 'Fix a score, name, color or phone')}${btn('manual', 'A table’s buzzer isn’t working')}${btn('addteam', 'Add another table')}${btn('ezqr', 'Show the QR code again')}${btn('ezjump', 'Go to a different slide')}${btn('ezworship', 'Go to worship now')}${store.kind === 'online' ? btn('offline', 'The internet went out') : ''}</div><p class="hint">Setup, word list, slides and printing are under All controls.</p>${btn('all', 'All controls', 'wide')}`);
+}
+/* ---------- easy view: one big button that is always the next step ---------- */
+function easyPanel() {
+  const l = L(), a = slidesOn(), cur = curSlide(), i = a.findIndex(s => s.id === cur), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), c = cfg(), v = l.view, g = l.game;
+  const big = (act, main, sub = '', id = '', cls = 'go') => `<button class="ez ${cls}" data-a="${act}" data-id="${esc(id)}">${main}${sub ? `<small>${sub}</small>` : ''}</button>`, more = (...b) => `<div class="ezr">${b.filter(Boolean).join('')}</div>`, line = t => `<p class="ezl">${t}</p>`;
+  const phones = T.filter(t => S.presence?.[S.claims?.[t.id]?.uid]?.on).length, tm = l.timer && l.timer.kind !== 'activity' ? `<div class="tm" data-tm><span>${esc(l.timer.label || '')}</span><b></b></div>` : '', nm = id => esc(team(id)?.name || ''), done = big('next', nx ? 'Go on' : 'Done', nx ? `Next: ${esc(nx.title)}` : '', '', 'plain');
+  let h;
+  if (v === 'board' && l.prev) h = line('The scores are on the TV.') + big('ezback', l.prev === 'game' ? 'Back to the game' : 'Back to the slides');
+  else if (v === 'join' && l.prev) h = line(`${phones} of ${T.length} tables have joined.`) + big('ezback', 'Go back');
+  else if (v === 'winner') h = line('The winner is on the TV!') + big('next', 'Next', nx ? esc(nx.title) : '');
+  else if (v === 'game' && g === 'lyric') {
+    const up = l.turn && team(l.turn) ? l.turn : null, k = T.findIndex(t => t.id === up), n = T[(k + 1) % Math.max(T.length, 1)], left = timerLeft(l.timer, now()), run = l.timer && l.timer.kind === 'round';
+    if (!up) h = line('Game 1. Call the first table up.') + big('upteam', `${esc(n?.name || '')} table is up`, '', n?.id);
+    else if (!run) h = line(`<b>${nm(up)}</b> is up. Get your cards ready.`) + big('turn60', `Start ${c.turnSecs} seconds`) + more(btn('chal30', `Challenge: ${c.chalSecs} seconds`));
+    else { const ans = l.chal ? `<div class="yn">${btn('challenge', `Won it<small>${pts(c.challenge)}</small>`, 'good', up)}${btn('upteam', 'Didn’t win', 'badb', n.id)}</div>` : `<div class="yn three">${btn('right', `Right<small>${pts(c.right)}</small>`, 'good', up)}${btn('wrong', `Wrong<small>${pts(minus('wrong')) || '0'}</small>`, 'badb', up)}${btn('pass', `Pass<small>${pts(minus('pass')) || '0'}</small>`, 'badb', up)}</div>`;
+      h = line(l.chal ? `<b>${nm(up)}</b> challenge` : `<b>${nm(up)}</b> is answering. Tap for each card.`) + tm + ans + (left <= 0 ? big('upteam', `Next table: ${esc(n.name)}`, '', n.id) : more(btn('upteam', `Next table: ${esc(n.name)}`, '', n.id))); }
+    h += more(btn('next', 'End Game 1'));
+  } else if (v === 'game') {
+    const O = order(), wait = canceled(O), first = wait[0], won = Object.values(l.res || {}).includes('yes'), turn = l.turn && O.some(b => b.id === l.turn) && !l.res?.[l.turn] ? l.turn : null, w = nextWord(), after = turn && wait.find(b => b.id !== turn), next = w ? big('word', `Next word: ${esc(w.w)}`) : big('next', 'That was the last word', 'Go on');
+    if (g !== 'word') {
+      const miss = T.filter(t => !O.some(b => b.id === t.id));
+      h = !l.opened ? line('Ask every table to get their phone ready.') + big('open', 'Start practice', 'Turns every buzzer on') : line(miss.length ? `${O.length} of ${T.length} buzzed. Still waiting on: <b>${miss.map(t => esc(t.name)).join(', ')}</b>` : '<b>Every table’s buzzer works!</b>') + big('next', 'Done practicing', nx ? `Next: ${esc(nx.title)}` : '', '', miss.length ? 'plain' : 'go') + more(btn('again', 'Practice again'));
+    } else {
+      if (!l.word) h = line('Game 2. Ready for the first word?') + next;
+      else if (won) h = line(`<b>${nm(Object.keys(l.res).find(k => l.res[k] === 'yes'))}</b> got the point!`) + next;
+      else if (turn) h = line(`<b>${nm(turn)}</b> is singing. Did they get it?`) + tm + `<div class="yn">${btn('yes', `Yes!<small>${pts(c.word)}</small>`, 'good', turn)}${btn('no', `No<small>${after ? 'go to ' + nm(after.id) : 'nobody is next'}</small>`, 'badb', turn)}</div>`;
+      else if (first && first.tie && !l.tieOk) h = line('Two tables buzzed at the same time. Who goes first?') + `<div class="chips ezc">${wait.filter((b, q) => b.tie && (!q || wait.slice(1, q + 1).every(x => x.tie))).map(b => chip({ id: b.id, ...team(b.id) }, 'tiefirst')).join('')}</div>`;
+      else if (first) h = line(`<b>${nm(first.id)}</b> ${O.length === wait.length ? 'buzzed first' : 'is next'}.`) + big('answer', `${nm(first.id)}: start singing`, `Starts the ${c.ansSecs}-second timer`, first.id);
+      else if (l.open) h = line(`Buzzers are on for “${esc(l.word)}.” Waiting for a buzz…`) + big('word', 'Nobody knows it? Next word', w ? esc(w.w) : '', '', 'plain');
+      else if (l.opened) h = line('Nobody got that one.') + next + more(btn('again', 'Let them try again'));
+      else h = line(`“${esc(l.word)}” is on the TV. Explain, then:`) + big('open', 'Turn on the buzzers');
+      if (O.length > 1 && !won) h += `<p class="ezo">Order: ${O.map((b, q) => `<span class="${l.res?.[b.id] || ''}">${q + 1}. ${nm(b.id)}</span>`).join(' ')}</p>`;
+      h += more(l.opened && !won ? btn('manual', 'A table’s buzzer isn’t working') : '', btn('next', 'End Game 2'));
+    }
+  } else {
+    const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
+    h = line(s ? `On the TV: <b>${esc(s.title || 'Picture')}</b>${s.type === 'join' || s.type === 'steps' || s.type === 'note' && s.sec === 'Welcome' ? `<br>${phones} of ${T.length} tables have joined` : ''}` : 'Ready') + (v === 'board' && !lab ? line('Scores are showing.') : '');
+    h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', lab, sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
+  }
+  h += `<div class="ezb">${btn('prev', '◀ Back')}${v === 'board' ? '' : btn('ezscores', 'Show scores')}${btn('ezfix', 'Fix something')}</div>`;
+  paint('#easy', h);
+}
+
 /* ---------- form saves ---------- */
 const F = {
   team(f, d, id) { const r = f.querySelector('[name=c]:checked'); if (!r) return say('Pick a color first.'); const color = r.value === 'custom' ? d.get('cc') : r.value; let name = d.get('name').trim() || r.dataset.n || 'Team';
@@ -159,7 +216,7 @@ const F = {
   custom(f, d, id) { const v = Math.trunc(+d.get('s')); if (v) score(id, v); return true; },
   words(f, d) { const n = Math.max(-1, ...Object.values(S.words || {}).map(w => w.n || 0)) + 1, a = d.get('w').split(/[\n,]/).map(x => x.trim().slice(0, 24)).filter(Boolean); if (!a.length) return; upd(Object.fromEntries(a.map((w, i) => [`words/x${Date.now().toString(36)}${i}`, { w, n: n + i }]))); return true; },
   word(f, d, id) { upd({ [`words/${id}/w`]: d.get('w').trim(), [`words/${id}/songs`]: d.get('songs').trim() || null }); return true; },
-  slide(f, d, id) { const o = { type: d.get('type'), title: d.get('title').trim(), secs: +d.get('secs') || null }; if (d.has('body')) o.body = d.get('body').trim(); if (d.has('bg')) o.bg = d.get('bg'); if (f.fill) o.fill = f.fill.checked;
+  slide(f, d, id) { const o = { type: d.get('type'), title: d.get('title').trim(), secs: +d.get('secs') || null }; if (d.has('body')) o.body = d.get('body').trim(); o.then = d.get('then'); if (d.has('bg')) o.bg = d.get('bg'); if (f.fill) o.fill = f.fill.checked;
     if (id) { upd(Object.fromEntries(Object.entries(o).map(([k, v]) => [`slides/${id}/${k}`, v]))); return true; }
     insert([{ ...o, on: true }], d.get('after')); say('Slide added.'); return true; },
   time(f, d, id) { const k = id || 'x' + Date.now().toString(36); const o = { at: d.get('at'), title: d.get('title').trim(), note: d.get('note').trim(), slide: d.get('slide') || null }; const all = [...list(S.timeline).filter(t => t.id !== k), { id: k, ...o }].sort((a, b) => a.at.localeCompare(b.at)); upd({ [`timeline/${k}`]: { ...o, n: 0 } }).then(() => upd(Object.fromEntries(all.map((t, i) => [`timeline/${t.id}/n`, i])))); return true; },
@@ -182,8 +239,8 @@ function insert(items, afterId) { const a = list(S.slides), i = a.findIndex(s =>
 
 /* ---------- screens ---------- */
 function shell() {
-  document.body.dataset.tab = tab; built = true; panels.clear();
-  app.innerHTML = `<header id="top"></header><div id="alert"></div><div id="cols"><section id="show" data-t="show"><div id="frame"><div id="mini"></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
+  document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear();
+  app.innerHTML = `<header id="top"></header><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="frame"><div id="mini"></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
   stage = new Stage($('#mini'), { mini: true });
 }
 const panels = new Map();
@@ -192,7 +249,7 @@ const btn = (a, l, c = '', id = '') => `<button class="${c}" data-a="${a}" data-
 function renderAll() {
   if (!built || !S.ready) return;
   stage.set({ ...S, buzz: { [L().round]: S.buzz || {} }, now });
-  top(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
+  top(); easyPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }
 function top() {
   const s = sched(), P = Object.values(S.presence || {}), tv = P.filter(p => p.role === 'tv' && p.on).length, d = s.left, today = d < 12 * 36e5;
@@ -210,7 +267,7 @@ function stripBar() {
   const v = L().view, b = (a, l, on) => btn(a, l, on ? 'on' : '');
   paint('#strip', b('prev', '<i>◀</i>Back') + b('slides', 'Slides', v === 'slides') + b('game', 'Game', v === 'game') + b('board', 'Scores', v === 'board') + btn('next', '<i>▶</i>Next slide', 'nx'));
   const rq = Object.keys(S.requests || {}).length;
-  paint('#tabs', [['show', 'TV'], ['game', 'Game'], ['teams', 'Teams' + (rq ? ` (${rq})` : '')], ['setup', 'Setup']].map(([k, n]) => btn('tab', n, k === tab ? 'on' : '', k)).join(''));
+  paint('#tabs', [['easy', 'Easy view'], ['show', 'TV'], ['game', 'Game'], ['teams', 'Teams' + (rq ? ` (${rq})` : '')], ['setup', 'Setup']].map(([k, n]) => btn('tab', n, k === tab ? 'on' : '', k)).join(''));
 }
 const timerBox = () => { const t = L().timer; if (!t) return ''; return `<div class="tm" data-tm><span>${esc(t.label || 'Timer')}</span><b></b>${btn('pause', t.run ? 'Pause' : 'Resume')}${btn('stop', 'Clear')}</div>`; };
 function showPanel() {
@@ -263,7 +320,7 @@ function setupPanel() {
   <div><h3>Slides</h3><div class="row">${btn('upload', 'Upload Canva slides', 'go')}${btn('addslide', '+ Add a slide')}</div><div class="edl">${list(S.slides).map(s => (s.sec !== sec ? `<h4>${esc(sec = s.sec)}</h4>` : '') + `<div class="es ${s.on === false ? 'hid' : ''}"><button data-a="editslide" data-id="${s.id}"><span>${esc(s.title || 'Untitled')}<small>${TYPES[s.type] || ''}${s.on === false ? ' · hidden' : ''}</small></span></button>${btn('slideup', '▲', 'sm', s.id)}${btn('slidedown', '▼', 'sm', s.id)}${btn('hideslide', s.on === false ? 'Show' : 'Hide', 'sm', s.id)}</div>`).join('')}</div></div></div>`);
 }
 setInterval(() => { if (!built || !S.ready) return; const t = L().timer, left = timerLeft(t, now()); $$('[data-tm] b').forEach(b => { b.textContent = left <= 0 ? 'Time!' : mmss(left); b.parentElement.classList.toggle('low', left <= 5000); }); }, 100);
-setInterval(() => { if (built && S.ready) { top(); showPanel(); } }, 1000);
+setInterval(() => { if (built && S.ready) { top(); easyPanel(); showPanel(); } }, 1000);
 setInterval(() => { if (S.ready && store.kind === 'online') saveSnap(eid, snap()); }, 5000);
 
 /* ---------- events ---------- */
