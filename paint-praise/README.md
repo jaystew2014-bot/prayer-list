@@ -5,7 +5,7 @@ Interactive event presentation, live scoreboard and phone buzzers for Whitehouse
 | Page | Who uses it |
 |---|---|
 | `./` | Phone buzzer (the QR code opens this) |
-| `host.html` | Host page, protected by a passcode. Opens in Easy view (one big button for the next step); everything else is under Fix something > All controls |
+| `host.html` | Host page, protected by a passcode. Shows the parts of the night, one big button for the next step, the TV picture and team scores. Slides, words, schedule and the full controls are under Setup |
 | `tv.html` | TV display. Click once for full screen |
 | `print.html` | QR sign, table cards, score sheet, host guide, checklist |
 | `check.html` | Tests 15 pretend phones against the live database |

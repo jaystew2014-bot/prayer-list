@@ -2,7 +2,7 @@ const { B, launch, watch, sleep, devices } = require('./lib'); const fs = requir
 const R = []; const ok = (c, t, d = '') => { R.push([!!c, t]); console.log(c ? 'PASS' : 'FAIL', t, d); };
 const dump = () => fetch('http://127.0.0.1:9000/dump').then(r => r.json());
 (async () => { const errs = []; await fetch('http://127.0.0.1:9000/reset'); const b = await launch(), W = '/tmp/s_';
- const A = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }); await A.addInitScript(() => localStorage.setItem('pp.simple', '0')); const h = await A.newPage(); watch(h, 'host', errs);
+ const A = await b.newContext({ viewport: { width: 1440, height: 900 }, acceptDownloads: true }); await A.addInitScript(() => localStorage.setItem('pp.easyview', '0')); const h = await A.newPage(); watch(h, 'host', errs);
  const tap = async (sel, w = 420) => { await h.locator(sel).locator('visible=true').first().click({ timeout: 5000 }); await sleep(w); };
  const ev = async () => { const d = await dump(); return d.events[d.current]; };
  await h.goto(B + 'host.html'); await h.waitForSelector('form'); await h.fill('[name=p]', 'praise-2027'); await h.fill('[name=p2]', 'praise-2027'); await h.click('button.go'); await h.waitForSelector('#strip button');
