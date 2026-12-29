@@ -5,7 +5,7 @@ const main = $('main'), short = () => joinURL().replace(/^https?:\/\//, '');
 const steps = '<ol class="st"><li>Open your phone <b>camera</b></li><li>Point it at the <b>square</b> and tap the link</li><li>Tap your cone’s <b>color</b></li><li>Press <b>BUZZ</b> when you know it</li></ol>';
 function draw(ev) {
   const T = activeTeams(ev.teams), c = { ...SETTINGS, ...ev.settings }, blank = Math.max(0, 12 - T.length), m = ev.meta;
-  const cards = []; for (let i = 0; i < T.length; i += 2) cards.push(T.slice(i, i + 2));
+  const cards = T.map(t => [t]);   // one whole sheet per table: nothing to cut
   main.innerHTML = `
 <section class="pg sign" data-s="qr"><p class="o">${esc(m.org)}</p><h1>${esc(m.name)}</h1><h2>Join your team</h2><div class="q">${qrSVG(joinURL())}</div>${steps}<p class="u">${esc(short())}</p></section>
 ${cards.map(p => `<section class="pg cards" data-s="cards">${p.map(t => `<div class="card" style="${teamStyle(t)}"><div class="band">You are the ${esc(t.name)} Team</div><div class="cb"><div class="q">${qrSVG(joinURL())}</div><div>${steps}<p>One phone per table. Choose <b>${esc(t.name)}</b>. Everybody helps!</p></div></div></div>`).join('')}</section>`).join('')}
