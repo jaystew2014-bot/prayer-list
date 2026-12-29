@@ -88,6 +88,7 @@ const A = {
   tiefirst(e) { const O = order().map(b => b.id); setOrder([e.id, ...O.filter(x => x !== e.id)]); }, tieok() { upd({ 'live/tieOk': true }); },
   video() { if (!cfg().yt) return A.ytset(); upd({ ...leave(), 'live/view': 'video', 'live/vid/on': true }); }, vidoff() { upd({ 'live/view': 'slides' }); },
   vidpause() { upd({ 'live/vid/on': L().vid?.on === false }); }, vidnext() { upd({ 'live/vid/on': true, 'live/vid/n': (L().vid?.n || 0) + 1 }); },
+  music() { if (!cfg().yt) return A.ytset(); upd({ 'live/vid/bg': !L().vid?.bg, 'live/vid/on': true }); },
   vidup() { upd({ 'live/vid/vol': Math.min(100, (L().vid?.vol ?? 100) + 10) }); }, viddown() { upd({ 'live/vid/vol': Math.max(10, (L().vid?.vol ?? 100) - 10) }); },
   ytset() { modal('Music videos', `<p>Paste the link to a YouTube <b>playlist</b>. The TV plays it, and pauses by itself when you go back to the slides or start a game.</p><form data-f="yt"><label>YouTube link<input name="u" type="url" required autocomplete="off" placeholder="https://www.youtube.com/playlist?list=…"></label><button class="go">Save</button></form><p class="hint">In YouTube, set the playlist to Public or Unlisted. Private ones won’t play.${cfg().yt ? ' <b>A link is already saved.</b> Saving a new one replaces it.' : ''}</p>`); },
   up(e) { move(e.id, -1); }, down(e) { move(e.id, 1); }, unbuzz(e) { upd({ [`buzz/${L().round}/${e.id}`]: null, [`live/res/${e.id}`]: null, ...(L().turn === e.id ? { 'live/turn': null, ...clearGameTimer() } : {}) }); say(`${team(e.id).name} removed. They can buzz again.`); },
@@ -238,7 +239,7 @@ function easyPanel() {
     const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], again = t && l.resume === t, sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
     h = line(s ? `<b>${esc(s.title || 'Picture')}</b>${cueOf(s) ? `<span class="cue">${esc(cueOf(s))}</span>` : ''}${s.type === 'join' || s.type === 'steps' || s.type === 'note' && s.sec === 'Welcome' ? `<br>${phones} of ${T.length} tables have joined` : ''}` : 'Ready') + (v === 'board' && !lab ? line('Scores are showing.') : '');
     h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', again ? 'Back to the game' : lab, again ? 'Picks up where you left off' : sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
-    if (s?.type !== 'worship') h += more(btn('video', '♪ Music videos'));
+    if (s?.type !== 'worship') { const bg = !!(l.vid?.bg && cfg().yt), two = s?.type !== 'title'; h += `<div class="ezr" style="grid-template-columns:${two ? '1fr 1fr' : '1fr'}">${btn('video', '♪ Music videos')}${two ? btn('music', bg ? '■ Stop music' : '♪ Music only') : ''}</div>`; if (bg && two) h += `<div class="ezr" style="grid-template-columns:1fr 1fr 1fr">${btn('vidnext', 'Skip')}${btn('viddown', '− Quieter')}${btn('vidup', '+ Louder')}</div>`; }
   }
   if (l.timer?.kind === 'activity') h += timerBox();
   const la = lastAction(), secs = [...new Set(a.map(x => x.sec))], at = s?.sec;
@@ -293,8 +294,10 @@ function shell() {
 const panels = new Map();
 const paint = (id, h) => { if (panels.get(id) === h) return; panels.set(id, h); const el = $(id), y = [...el.querySelectorAll('[data-keep]')].map(x => x.scrollTop); el.innerHTML = h; el.querySelectorAll('[data-keep]').forEach((x, i) => { x.scrollTop = y[i] || 0; }); };
 const btn = (a, l, c = '', id = '') => `<button class="${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
+// Music only stops by itself when a game, a game's title slide, the winner or worship comes up, and stays off until the host starts it again.
+function musicGuard() { const l = L(); if (!l.vid?.bg) return; const t = S.slides?.[curSlide()]?.type; if (l.view === 'game' || l.view === 'winner' || (l.view === 'slides' && (t === 'title' || t === 'worship'))) upd({ 'live/vid/bg': false }); }
 function renderAll() {
-  if (!built || !S.ready) return;
+  if (!built || !S.ready) return; musicGuard();
   stage.set({ ...S, buzz: { [L().round]: S.buzz || {} }, now });
   nextPreview(); top(); easyPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }

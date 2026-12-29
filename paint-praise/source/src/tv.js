@@ -48,7 +48,10 @@ const box = $('#yt'), vnote = $('#vnote'), yt = { why: '', p: null, ready: false
 const place = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.cssText = `left:${(innerWidth - 1920 * k) / 2 + 96 * k}px;top:${(innerHeight - 1080 * k) / 2 + 12 * k}px;width:${1728 * k}px;height:${972 * k}px;border-radius:${22 * k}px`; }; addEventListener('resize', place); place();
 const saved = () => (S.ready && S.settings?.yt) || '';
 const wantVideo = () => S.live?.view === 'video' && start.hidden ? saved() : '';
-const wantPlay = () => !!wantVideo() && S.live.vid?.on !== false;
+// Music only: the same playlist as sound under a slide, the QR code or the scores. Never under a game, a game's title slide, the winner or worship.
+const musicOn = () => { const l = S.live || {}; if (!l.vid?.bg || !start.hidden || !saved()) return false; if (l.view === 'join' || l.view === 'board') return true; if (l.view !== 'slides') return false; const t = S.slides?.[stage.slideId]?.type; return t !== 'title' && t !== 'worship'; };
+const active = () => wantVideo() || (musicOn() ? saved() : '');
+const wantPlay = () => !!active() && S.live.vid?.on !== false;
 const state = () => { try { return yt.p.getPlayerState(); } catch { return -9; } };
 const going = () => [1, 3].includes(state());
 const vol = () => { const v = S.live?.vid?.vol; return typeof v === 'number' ? Math.max(0, Math.min(100, v)) : 100; };
@@ -69,17 +72,17 @@ function cue(w) {   // get a playlist ready without playing it (after a refresh,
 }
 function warm() { if (!yt.ready || yt.warm || !yt.key || wantPlay() || Date.now() - yt.clickAt > 4000) return; try { yt.p.setVolume(2); yt.p.playVideo(); } catch {} setTimeout(() => { if (!wantPlay() && going()) yt.p.pauseVideo(); }, 6000); }
 function note() {
-  const w = wantVideo(), bad = w && (yt.failed || (!yt.ready && yt.downAt)), ask = !bad && wantPlay() && yt.ready && yt.askAt && Date.now() - yt.askAt > 4500 && !going();
+  const w = active(), bad = w && (yt.failed || (!yt.ready && yt.downAt)), ask = !bad && wantPlay() && yt.ready && yt.askAt && Date.now() - yt.askAt > 4500 && !going();
   const t = bad ? yt.why : ask ? 'Click anywhere on this screen one time to start the music' : ''; vnote.hidden = !t; vnote.classList.toggle('ask', !!ask); if (vnote.textContent !== t) vnote.textContent = t;
 }
 function video() {
-  const sv = saved(), w = wantVideo(), n = S.live?.vid?.n || 0;
-  if (sv && !yt.ready && Date.now() - yt.tryAt > (w ? 1000 : 20000)) api();   // get the player ready early, before it is needed
+  const sv = saved(), w = wantVideo(), a = active(), n = S.live?.vid?.n || 0;
+  if (sv && !yt.ready && Date.now() - yt.tryAt > (a ? 1000 : 20000)) api();   // get the player ready early, before it is needed
   if (yt.ready && sv && yt.key !== sv) cue(sv);
-  if (!w) { box.classList.add('off'); yt.askAt = 0; if (yt.ready && (state() === 1 || (state() === 3 && Date.now() - yt.clickAt > 6000))) yt.p.pauseVideo(); if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return note(); }
+  if (!a) { box.classList.add('off'); yt.askAt = 0; if (yt.ready && (state() === 1 || (state() === 3 && Date.now() - yt.clickAt > 6000))) yt.p.pauseVideo(); if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return note(); }
   if (!yt.ready) { box.classList.add('off'); return note(); }
-  if (yt.n !== n) { yt.n = n; if (w[0] === 'l') yt.p.nextVideo(); }
-  box.classList.toggle('off', yt.failed);
+  if (yt.n !== n) { yt.n = n; if (a[0] === 'l') yt.p.nextVideo(); }
+  box.classList.toggle('off', !w || yt.failed);   // music only keeps the picture hidden
   if (wantPlay()) { try { yt.p.setVolume(vol()); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
   note();
 }
