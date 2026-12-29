@@ -45,7 +45,7 @@ start.onclick = () => {
 // skip all work by themselves. So the player is made ready as soon as a playlist is saved, and "Click to start the show"
 // plays it almost silently for a moment and pauses it (the warm-up). If that was missed, the TV asks for one click.
 const box = $('#yt'), vnote = $('#vnote'), yt = { why: '', p: null, ready: false, key: '', n: 0, bad: 0, failed: false, warm: false, clickAt: 0, askAt: 0, downAt: 0, tryAt: 0 };
-const place = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.cssText = `left:${(innerWidth - 1920 * k) / 2 + 160 * k}px;top:${(innerHeight - 1080 * k) / 2 + 36 * k}px;width:${1600 * k}px;height:${900 * k}px;border-radius:${26 * k}px`; }; addEventListener('resize', place); place();
+const place = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.cssText = `left:${(innerWidth - 1920 * k) / 2 + 96 * k}px;top:${(innerHeight - 1080 * k) / 2 + 12 * k}px;width:${1728 * k}px;height:${972 * k}px;border-radius:${22 * k}px`; }; addEventListener('resize', place); place();
 const saved = () => (S.ready && S.settings?.yt) || '';
 const wantVideo = () => S.live?.view === 'video' && start.hidden ? saved() : '';
 const wantPlay = () => !!wantVideo() && S.live.vid?.on !== false;
