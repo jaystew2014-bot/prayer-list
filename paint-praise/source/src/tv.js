@@ -82,7 +82,8 @@ function video() {
   if (wantPlay()) { try { yt.p.setVolume(100); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
   note();
 }
-setInterval(note, 1000);
+// The host is in charge: if music should be playing and the video is sitting paused (someone clicked it, or it stalled), start it again.
+setInterval(() => { if (wantPlay() && yt.ready && !yt.failed && [2, 5].includes(state())) { try { yt.p.playVideo(); } catch {} if (!yt.askAt) yt.askAt = Date.now(); } note(); }, 1000);
 // Any click on this page counts as the one click browsers want.
 addEventListener('pointerdown', () => { if (!start.hidden || !yt.ready) return; yt.clickAt = Date.now(); if (wantPlay()) { if (!going()) { try { yt.p.setVolume(100); yt.p.playVideo(); } catch {} } } else warm(); }, true);
 setInterval(() => { try { if (yt.ready && wantPlay() && state() === 1) sessionStorage['pp.yt'] = JSON.stringify({ key: yt.key, i: yt.key[0] === 'l' ? Math.max(0, yt.p.getPlaylistIndex()) : 0, t: Math.floor(yt.p.getCurrentTime()) }); } catch {} }, 4000);
