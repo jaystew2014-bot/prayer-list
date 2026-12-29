@@ -37,25 +37,25 @@ const full = async () => { try { await document.documentElement.requestFullscree
 start.onclick = () => { start.hidden = true; full(); stayAwake(); tone('tap'); video(); };
 // Music videos: a YouTube player in its own layer over the slides. It only plays while the host has it on the TV,
 // pauses the moment anything else is shown, and picks up where it left off next time.
-const box = $('#yt'), yt = { p: null, ready: false, key: '', n: 0, bad: 0, failed: false };
+const box = $('#yt'), vnote = $('#vnote'), yt = { why: '', p: null, ready: false, key: '', n: 0, bad: 0, failed: false };
 const place = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.cssText = `left:${(innerWidth - 1920 * k) / 2 + 160 * k}px;top:${(innerHeight - 1080 * k) / 2 + 36 * k}px;width:${1600 * k}px;height:${900 * k}px;border-radius:${26 * k}px`; }; addEventListener('resize', place); place();
 const wantVideo = () => S.ready && S.live?.view === 'video' && S.settings?.yt && start.hidden ? S.settings.yt : '';
 const wantPlay = () => !!wantVideo() && S.live.vid?.on !== false;
 function api() {
-  if (yt.loading) return; yt.loading = true; yt.failed = false; const s = document.createElement('script'), fail = () => { if (yt.ready) return; yt.loading = false; yt.failed = true; s.remove(); video(); }, t = setTimeout(fail, 15000);
-  window.onYouTubeIframeAPIReady = () => { yt.p = new YT.Player('ytp', { width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { clearTimeout(t); yt.ready = true; yt.failed = false; video(); }, onStateChange: e => { if (e.data === 1) { yt.bad = 0; if (!wantPlay()) yt.p.pauseVideo(); } if (e.data === 0 && yt.key[0] === 'v' && wantPlay()) { yt.p.seekTo(0); yt.p.playVideo(); } }, onError: () => { if (++yt.bad > 6 || yt.key[0] === 'v') { yt.failed = true; video(); } else setTimeout(() => yt.p.nextVideo(), 600); } } }); };
+  if (yt.loading) return; yt.loading = true; yt.failed = false; const s = document.createElement('script'), fail = () => { if (yt.ready) return; yt.loading = false; yt.failed = true; yt.why = 'YouTube did not load. Check the internet.'; s.remove(); video(); }, t = setTimeout(fail, 15000);
+  window.onYouTubeIframeAPIReady = () => { yt.p = new YT.Player('ytp', { width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { clearTimeout(t); yt.ready = true; yt.failed = false; video(); }, onStateChange: e => { if (e.data === 1) { yt.bad = 0; if (!wantPlay()) yt.p.pauseVideo(); } if (e.data === 0 && yt.key[0] === 'v' && wantPlay()) { yt.p.seekTo(0); yt.p.playVideo(); } }, onError: e => { yt.why = { 2: 'The link is not right.', 5: 'YouTube’s player had a problem.', 100: 'The video is private or was removed.', 101: 'YouTube won’t let this video play here.', 150: 'YouTube won’t let this video play here.' }[e.data] || 'YouTube would not play it.'; yt.why += ` (code ${e.data})`; if (++yt.bad > 6 || yt.key[0] === 'v') { yt.failed = true; video(); } else setTimeout(() => yt.p.nextVideo(), 600); } } }); };
   s.src = 'https://www.youtube.com/iframe_api'; s.onerror = fail; document.head.append(s);
 }
 function video() {
-  const w = wantVideo(), n = S.live?.vid?.n || 0;
-  if (!w) { box.hidden = true; if (yt.ready) try { if ([1, 3].includes(yt.p.getPlayerState())) yt.p.pauseVideo(); } catch {} if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return; }
+  const w = wantVideo(), n = S.live?.vid?.n || 0; vnote.hidden = !(w && yt.failed); if (vnote.textContent !== yt.why) vnote.textContent = yt.why;
+  if (!w) { box.classList.add('off'); if (yt.ready) try { if ([1, 3].includes(yt.p.getPlayerState())) yt.p.pauseVideo(); } catch {} if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return; }
   if (!yt.ready) { if (!yt.failed) api(); return; }
   if (yt.key !== w) {   // a new playlist, or the first time: start it (after a refresh, near where it was)
     let was = {}; try { was = JSON.parse(sessionStorage['pp.yt'] || '{}'); } catch {} if (was.key !== w) was = {};
     yt.key = w; yt.n = n; yt.bad = 0; yt.failed = false; const id = w.slice(2);
     if (w[0] === 'l') { yt.p.loadPlaylist({ listType: 'playlist', list: id, index: was.i || 0, startSeconds: was.t || 0 }); setTimeout(() => { try { yt.p.setLoop(true); } catch {} }, 3000); } else yt.p.loadVideoById(id, was.t || 0);
   } else if (yt.n !== n) { yt.n = n; if (w[0] === 'l') yt.p.nextVideo(); }
-  box.hidden = yt.failed; const st = yt.p.getPlayerState(); if (wantPlay()) { if (st === 2 || st === 5) yt.p.playVideo(); } else if (st === 1 || st === 3) yt.p.pauseVideo();
+  box.classList.toggle('off', yt.failed); const st = yt.p.getPlayerState(); if (wantPlay()) { if (st === 2 || st === 5) yt.p.playVideo(); } else if (st === 1 || st === 3) yt.p.pauseVideo();
 }
 setInterval(() => { try { if (yt.ready && yt.p.getPlayerState() === 1) sessionStorage['pp.yt'] = JSON.stringify({ key: yt.key, i: yt.key[0] === 'l' ? Math.max(0, yt.p.getPlaylistIndex()) : 0, t: Math.floor(yt.p.getCurrentTime()) }); } catch {} }, 4000);
 addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') full(); if (e.key === 'Enter' && !start.hidden) start.click(); });
