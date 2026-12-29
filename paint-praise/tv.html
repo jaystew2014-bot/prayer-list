@@ -1,7 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Paint & Praise TV</title><meta name="robots" content="noindex"><link rel="icon" href="art/icon.png"><link rel="stylesheet" href="stage.css">
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#1c1024}body.idle{cursor:none}#frame{position:fixed;inset:0;overflow:hidden}
+#yt{position:fixed;overflow:hidden;background:#1c1024}#yt[hidden]{display:none}#yt iframe{display:block;width:100%;height:100%;border:0}
 #boot{position:fixed;inset:0;display:grid;place-items:center;align-content:center;gap:2vh;background:#2A1838;color:#F8F1E5;font:600 3vh Fig,sans-serif;text-align:center}#boot[hidden]{display:none}#boot h1{font:400 12vh/1 Capra;margin:0}#boot p{margin:0;max-width:70vw}
 #start{position:fixed;inset:0;width:100%;border:0;background:rgba(42,24,56,.55);display:grid;place-items:center;cursor:pointer}#start[hidden]{display:none}#start span{background:#D9AC57;color:#2A1838;font:400 6vh/1.1 Capra;padding:4vh 7vh;border-radius:9vh}
 #net{position:fixed;left:2vh;bottom:2vh;background:rgba(42,24,56,.85);color:#F8F1E5;font:600 2vh Fig,sans-serif;padding:1vh 2.2vh;border-radius:9vh}#net[hidden]{display:none}</style></head>
-<body><div id="frame"><div id="stage"></div></div><div id="boot"><h1>Paint &amp; Praise</h1><p>Getting the canvas ready…</p></div><div id="net" hidden>Reconnecting…</div><button id="start"><span>Click to start the show</span></button>
+<body><div id="frame"><div id="stage"></div></div><div id="yt" hidden><div id="ytp"></div></div><div id="boot"><h1>Paint &amp; Praise</h1><p>Getting the canvas ready…</p></div><div id="net" hidden>Reconnecting…</div><button id="start"><span>Click to start the show</span></button>
 <script src="config.js"></script><script src="tv.js"></script></body></html>

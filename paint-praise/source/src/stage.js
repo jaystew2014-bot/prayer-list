@@ -30,6 +30,7 @@ function slideHTML(s, S) {
     case 'title': return `<div class="c gt">${eb}${brush('big', `<h1 class="fit" data-max="210">${t}</h1>`, 0, '--team:var(--rose);--ink:var(--ivory)')}<p class="sub">${b}</p></div>`;
     case 'worship': return `<div class="c wor"><h1 class="fit" data-max="180">${t}</h1><p class="sub">${b}</p></div>`;
     case 'image': { const m = S.media?.[s.media]; return m ? `<img class="full ${s.fill ? 'cover' : ''}" src="${esc(m.src || m)}" alt="${t}">` : `<div class="c"><h1 class="fit" data-max="120">${t || 'Picture is loading'}</h1></div>`; }
+    case 'video': return `<div class="vid"><h1>Music videos</h1><p>Paint, praise and sing along!</p></div><b class="vname">${esc(S.meta.name)}</b>`;
     case 'board': return `<div class="board"><h1>${t || 'Scoreboard'}</h1><div class="tiles"></div></div>`;
     default: return `<div class="c">${eb}<h1 class="fit" data-max="190">${t}</h1><p class="sub">${b}</p></div>`;
   }
@@ -54,6 +55,7 @@ export class Stage {
     if (L.view === 'board') return ['board', 'board'];
     if (L.view === 'game') return ['game', 'game:' + (L.game || '')];
     if (L.view === 'winner') return ['winner', 'winner:' + JSON.stringify(L.winner || {})];
+    if (L.view === 'video') return ['slide', 'video', { type: 'video', bg: 'hero' }];
     if (L.view === 'join') return ['slide', 'join', { type: 'join', title: 'Join your team', bg: 'a' }];
     const id = slideAt(L, S.slides, S.settings, S.now()), s = S.slides?.[id]; this.slideId = id;
     if (!s) return ['slide', 'none', { type: 'brand', title: S.meta.name, bg: 'hero' }];
@@ -76,7 +78,7 @@ export class Stage {
   }
   mount(kind, s) {
     const bg = kind === 'slide' ? (s.type === 'worship' ? 'worship' : s.type === 'image' ? 'none' : s.bg || 'a') : kind === 'winner' ? 'hero' : kind === 'game' ? 'a' : 'b';
-    this.root.dataset.bg = bg; this.bg.className = 'bg bg-' + bg;
+    this.root.classList.toggle('video', s?.type === 'video'); this.root.dataset.bg = bg; this.bg.className = 'bg bg-' + bg;
     if (kind === 'board' || kind === 'winner') this.toastEl.classList.remove('go');
     if (kind === 'slide') this.scene.innerHTML = slideHTML(s, this.S);
     if (kind === 'board') this.scene.innerHTML = '<div class="board"><h1>Scoreboard</h1><div class="tiles"></div></div>';
