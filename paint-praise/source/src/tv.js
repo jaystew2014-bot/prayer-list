@@ -51,6 +51,7 @@ const wantVideo = () => S.live?.view === 'video' && start.hidden ? saved() : '';
 const wantPlay = () => !!wantVideo() && S.live.vid?.on !== false;
 const state = () => { try { return yt.p.getPlayerState(); } catch { return -9; } };
 const going = () => [1, 3].includes(state());
+const vol = () => { const v = S.live?.vid?.vol; return typeof v === 'number' ? Math.max(0, Math.min(100, v)) : 100; };
 function api() {
   if (yt.loading || yt.ready) return; yt.loading = true; yt.tryAt = Date.now(); const s = document.createElement('script'), fail = () => { if (yt.ready) return; yt.loading = false; yt.downAt = Date.now(); yt.why = 'YouTube did not load. Check the internet.'; s.remove(); video(); }, t = setTimeout(fail, 15000);
   window.onYouTubeIframeAPIReady = () => { yt.p = new YT.Player('ytp', { width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { clearTimeout(t); yt.ready = true; yt.downAt = 0; video(); },
@@ -79,13 +80,13 @@ function video() {
   if (!yt.ready) { box.classList.add('off'); return note(); }
   if (yt.n !== n) { yt.n = n; if (w[0] === 'l') yt.p.nextVideo(); }
   box.classList.toggle('off', yt.failed);
-  if (wantPlay()) { try { yt.p.setVolume(100); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
+  if (wantPlay()) { try { yt.p.setVolume(vol()); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
   note();
 }
 // The host is in charge: if music should be playing and the video is sitting paused (someone clicked it, or it stalled), start it again.
 setInterval(() => { if (wantPlay() && yt.ready && !yt.failed && [2, 5].includes(state())) { try { yt.p.playVideo(); } catch {} if (!yt.askAt) yt.askAt = Date.now(); } note(); }, 1000);
 // Any click on this page counts as the one click browsers want.
-addEventListener('pointerdown', () => { if (!start.hidden || !yt.ready) return; yt.clickAt = Date.now(); if (wantPlay()) { if (!going()) { try { yt.p.setVolume(100); yt.p.playVideo(); } catch {} } } else warm(); }, true);
+addEventListener('pointerdown', () => { if (!start.hidden || !yt.ready) return; yt.clickAt = Date.now(); if (wantPlay()) { if (!going()) { try { yt.p.setVolume(vol()); yt.p.playVideo(); } catch {} } } else warm(); }, true);
 setInterval(() => { try { if (yt.ready && wantPlay() && state() === 1) sessionStorage['pp.yt'] = JSON.stringify({ key: yt.key, i: yt.key[0] === 'l' ? Math.max(0, yt.p.getPlaylistIndex()) : 0, t: Math.floor(yt.p.getCurrentTime()) }); } catch {} }, 4000);
 addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') full(); if (e.key === 'Enter' && !start.hidden) start.click(); });
 document.addEventListener('dblclick', full);
