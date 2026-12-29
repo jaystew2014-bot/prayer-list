@@ -34,30 +34,58 @@ let moving; async function follow() {
   moving = false; if (want() !== store.kind) follow();
 }
 const full = async () => { try { await document.documentElement.requestFullscreen(); } catch {} };
-start.onclick = () => { start.hidden = true; full(); stayAwake(); tone('tap'); video(); };
+// Going full screen uses up the click, so the video player gets its start first and full screen follows a moment later.
+start.onclick = () => {
+  start.hidden = true; stayAwake(); tone('tap'); yt.clickAt = Date.now(); if (!saved()) { video(); return full(); }
+  const t0 = Date.now(), go = () => { warm(); video(); setTimeout(full, 400); }, wait = () => (yt.warm || (yt.ready && state() === 5) || Date.now() - t0 > 1500) ? go() : setTimeout(wait, 100); wait();
+};
 // Music videos: a YouTube player in its own layer over the slides. It only plays while the host has it on the TV,
 // pauses the moment anything else is shown, and picks up where it left off next time.
-const box = $('#yt'), vnote = $('#vnote'), yt = { why: '', p: null, ready: false, key: '', n: 0, bad: 0, failed: false };
+// Browsers only let the FIRST video start with sound just after a click on this page. After that one, play, pause and
+// skip all work by themselves. So the player is made ready as soon as a playlist is saved, and "Click to start the show"
+// plays it almost silently for a moment and pauses it (the warm-up). If that was missed, the TV asks for one click.
+const box = $('#yt'), vnote = $('#vnote'), yt = { why: '', p: null, ready: false, key: '', n: 0, bad: 0, failed: false, warm: false, clickAt: 0, askAt: 0, downAt: 0, tryAt: 0 };
 const place = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080); box.style.cssText = `left:${(innerWidth - 1920 * k) / 2 + 160 * k}px;top:${(innerHeight - 1080 * k) / 2 + 36 * k}px;width:${1600 * k}px;height:${900 * k}px;border-radius:${26 * k}px`; }; addEventListener('resize', place); place();
-const wantVideo = () => S.ready && S.live?.view === 'video' && S.settings?.yt && start.hidden ? S.settings.yt : '';
+const saved = () => (S.ready && S.settings?.yt) || '';
+const wantVideo = () => S.live?.view === 'video' && start.hidden ? saved() : '';
 const wantPlay = () => !!wantVideo() && S.live.vid?.on !== false;
+const state = () => { try { return yt.p.getPlayerState(); } catch { return -9; } };
+const going = () => [1, 3].includes(state());
 function api() {
-  if (yt.loading) return; yt.loading = true; yt.failed = false; const s = document.createElement('script'), fail = () => { if (yt.ready) return; yt.loading = false; yt.failed = true; yt.why = 'YouTube did not load. Check the internet.'; s.remove(); video(); }, t = setTimeout(fail, 15000);
-  window.onYouTubeIframeAPIReady = () => { yt.p = new YT.Player('ytp', { width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { clearTimeout(t); yt.ready = true; yt.failed = false; video(); }, onStateChange: e => { if (e.data === 1) { yt.bad = 0; if (!wantPlay()) yt.p.pauseVideo(); } if (e.data === 0 && yt.key[0] === 'v' && wantPlay()) { yt.p.seekTo(0); yt.p.playVideo(); } }, onError: e => { yt.why = { 2: 'The link is not right.', 5: 'YouTube’s player had a problem.', 100: 'The video is private or was removed.', 101: 'YouTube won’t let this video play here.', 150: 'YouTube won’t let this video play here.' }[e.data] || 'YouTube would not play it.'; yt.why += ` (code ${e.data})`; if (++yt.bad > 6 || yt.key[0] === 'v') { yt.failed = true; video(); } else setTimeout(() => yt.p.nextVideo(), 600); } } }); };
+  if (yt.loading || yt.ready) return; yt.loading = true; yt.tryAt = Date.now(); const s = document.createElement('script'), fail = () => { if (yt.ready) return; yt.loading = false; yt.downAt = Date.now(); yt.why = 'YouTube did not load. Check the internet.'; s.remove(); video(); }, t = setTimeout(fail, 15000);
+  window.onYouTubeIframeAPIReady = () => { yt.p = new YT.Player('ytp', { width: '100%', height: '100%', playerVars: { rel: 0, playsinline: 1, origin: location.origin }, events: { onReady: () => { clearTimeout(t); yt.ready = true; yt.downAt = 0; video(); },
+    onStateChange: e => {
+      if (e.data === 5) { warm(); if (wantPlay()) video(); }
+      if (e.data === 1) { yt.bad = 0; yt.warm = true; if (!yt.loop && yt.key[0] === 'l') { yt.loop = true; try { yt.p.setLoop(true); } catch {} } if (wantPlay()) { yt.askAt = 0; note(); } else setTimeout(() => { if (!wantPlay() && going()) yt.p.pauseVideo(); }, 700); }
+      if (e.data === 0 && yt.key[0] === 'v' && wantPlay()) { yt.p.seekTo(0); yt.p.playVideo(); } },
+    onError: e => { yt.why = { 2: 'The link is not right.', 5: 'YouTube’s player had a problem.', 100: 'The video is private or was removed.', 101: 'YouTube won’t let this video play here.', 150: 'YouTube won’t let this video play here.' }[e.data] || 'YouTube would not play it.'; yt.why += ` (code ${e.data})`; if (++yt.bad > 6 || yt.key[0] === 'v') { yt.failed = true; video(); } else setTimeout(() => yt.p.nextVideo(), 600); } } }); };
   s.src = 'https://www.youtube.com/iframe_api'; s.onerror = fail; document.head.append(s);
 }
-function video() {
-  const w = wantVideo(), n = S.live?.vid?.n || 0; vnote.hidden = !(w && yt.failed); if (vnote.textContent !== yt.why) vnote.textContent = yt.why;
-  if (!w) { box.classList.add('off'); if (yt.ready) try { if ([1, 3].includes(yt.p.getPlayerState())) yt.p.pauseVideo(); } catch {} if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return; }
-  if (!yt.ready) { if (!yt.failed) api(); return; }
-  if (yt.key !== w) {   // a new playlist, or the first time: start it (after a refresh, near where it was)
-    let was = {}; try { was = JSON.parse(sessionStorage['pp.yt'] || '{}'); } catch {} if (was.key !== w) was = {};
-    yt.key = w; yt.n = n; yt.bad = 0; yt.failed = false; const id = w.slice(2);
-    if (w[0] === 'l') { yt.p.loadPlaylist({ listType: 'playlist', list: id, index: was.i || 0, startSeconds: was.t || 0 }); setTimeout(() => { try { yt.p.setLoop(true); } catch {} }, 3000); } else yt.p.loadVideoById(id, was.t || 0);
-  } else if (yt.n !== n) { yt.n = n; if (w[0] === 'l') yt.p.nextVideo(); }
-  box.classList.toggle('off', yt.failed); const st = yt.p.getPlayerState(); if (wantPlay()) { if (st === 2 || st === 5) yt.p.playVideo(); } else if (st === 1 || st === 3) yt.p.pauseVideo();
+function cue(w) {   // get a playlist ready without playing it (after a refresh, near where it was)
+  let was = {}; try { was = JSON.parse(sessionStorage['pp.yt'] || '{}'); } catch {} if (was.key !== w) was = {};
+  yt.key = w; yt.n = S.live?.vid?.n || 0; yt.bad = 0; yt.failed = false; yt.loop = false; const id = w.slice(2);
+  if (w[0] === 'l') yt.p.cuePlaylist({ listType: 'playlist', list: id, index: was.i || 0, startSeconds: was.t || 0 }); else yt.p.cueVideoById(id, was.t || 0);
 }
-setInterval(() => { try { if (yt.ready && yt.p.getPlayerState() === 1) sessionStorage['pp.yt'] = JSON.stringify({ key: yt.key, i: yt.key[0] === 'l' ? Math.max(0, yt.p.getPlaylistIndex()) : 0, t: Math.floor(yt.p.getCurrentTime()) }); } catch {} }, 4000);
+function warm() { if (!yt.ready || yt.warm || !yt.key || wantPlay() || Date.now() - yt.clickAt > 4000) return; try { yt.p.setVolume(2); yt.p.playVideo(); } catch {} setTimeout(() => { if (!wantPlay() && going()) yt.p.pauseVideo(); }, 6000); }
+function note() {
+  const w = wantVideo(), bad = w && (yt.failed || (!yt.ready && yt.downAt)), ask = !bad && wantPlay() && yt.ready && yt.askAt && Date.now() - yt.askAt > 4500 && !going();
+  const t = bad ? yt.why : ask ? 'Click anywhere on this screen one time to start the music' : ''; vnote.hidden = !t; vnote.classList.toggle('ask', !!ask); if (vnote.textContent !== t) vnote.textContent = t;
+}
+function video() {
+  const sv = saved(), w = wantVideo(), n = S.live?.vid?.n || 0;
+  if (sv && !yt.ready && Date.now() - yt.tryAt > (w ? 1000 : 20000)) api();   // get the player ready early, before it is needed
+  if (yt.ready && sv && yt.key !== sv) cue(sv);
+  if (!w) { box.classList.add('off'); yt.askAt = 0; if (yt.ready && (state() === 1 || (state() === 3 && Date.now() - yt.clickAt > 6000))) yt.p.pauseVideo(); if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return note(); }
+  if (!yt.ready) { box.classList.add('off'); return note(); }
+  if (yt.n !== n) { yt.n = n; if (w[0] === 'l') yt.p.nextVideo(); }
+  box.classList.toggle('off', yt.failed);
+  if (wantPlay()) { try { yt.p.setVolume(100); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
+  note();
+}
+setInterval(note, 1000);
+// Any click on this page counts as the one click browsers want.
+addEventListener('pointerdown', () => { if (!start.hidden || !yt.ready) return; yt.clickAt = Date.now(); if (wantPlay()) { if (!going()) { try { yt.p.setVolume(100); yt.p.playVideo(); } catch {} } } else warm(); }, true);
+setInterval(() => { try { if (yt.ready && wantPlay() && state() === 1) sessionStorage['pp.yt'] = JSON.stringify({ key: yt.key, i: yt.key[0] === 'l' ? Math.max(0, yt.p.getPlaylistIndex()) : 0, t: Math.floor(yt.p.getCurrentTime()) }); } catch {} }, 4000);
 addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') full(); if (e.key === 'Enter' && !start.hidden) start.click(); });
 document.addEventListener('dblclick', full);
 let idle; const wake = () => { document.body.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add('idle'), 2500); }; addEventListener('mousemove', wake); wake();
