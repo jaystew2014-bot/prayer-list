@@ -67,10 +67,15 @@ export const SLIDES = [
   ['Praise & prayer','worship','Let us pray','',''],
   ['Praise & prayer','worship','Happy New Year!','Whitehouse Church of God in Christ','']
 ];
+// Added Dec 30: what to do when you arrive, and the donation jar. The ids are fixed so the built-in slide numbers never move.
+export const EXTRA = {
+  sw1: { sec: 'Welcome', type: 'list', title: 'Welcome! Come on in', body: 'Pick a canvas from the canvas table\nGrab a seat at any table\nStart painting\nWorship, mingle and have fun!', bg: 'b', eyebrow: '', n: .4, on: true },
+  sw2: { sec: 'Welcome', type: 'note', title: 'Paint & Praise is free for everyone to enjoy!', body: 'Donations are welcomed to help offset the cost of paint and supplies. Any amount is appreciated, but donations are not required to participate.', bg: 'a', eyebrow: '', n: .6, on: true }
+};
 export const defaultEvent = (teams = 8) => ({
   meta: { ...META }, settings: { ...SETTINGS }, live: { ...LIVE },
   teams: Object.fromEntries(PALETTE.slice(0, teams).map(([id, name, color], i) => [id, { name, color, n: i, on: true, buzz: true }])),
-  slides: Object.fromEntries(SLIDES.map(([sec, type, title, body, bg, eyebrow], i) => ['s' + String(i + 1).padStart(2, '0'), { sec, type, title, body, bg, eyebrow: eyebrow || '', n: i, on: true }])),
+  slides: Object.assign(Object.fromEntries(SLIDES.map(([sec, type, title, body, bg, eyebrow], i) => ['s' + String(i + 1).padStart(2, '0'), { sec, type, title, body, bg, eyebrow: eyebrow || '', n: i, on: true }])), EXTRA),
   words: Object.fromEntries(WORDS.map((w, i) => ['w' + String(i + 1).padStart(2, '0'), { w, n: i }])),
   timeline: Object.fromEntries(TIMELINE.map(([at, title, note, slide, h], i) => ['t' + (i + 1), { at, title, note, slide, n: i, ...(h ? { hide: true } : {}) }]))
 });
@@ -79,6 +84,7 @@ export function upgrades(ev) {
   const o = {}, d = defaultEvent(), T = Object.values(ev.timeline || {}).map(t => t.at + t.title).sort().join();
   const was = { s03: 'Scan the code with your phone camera\nTap the color of the cone on your table\nPress the big BUZZ button when you know it', s08: 'Psalm 150:6', s23: 'Psalm 65:11', s24: 'Isaiah 43:19' };
   for (const id in was) if (ev.slides?.[id]?.body === was[id]) o[`slides/${id}/body`] = d.slides[id].body;
+  if (ev.slides?.s01 && !ev.settings?.extra) { o['settings/extra'] = 1; for (const id in EXTRA) if (!ev.slides[id]) o[`slides/${id}`] = EXTRA[id]; }   // once only, so a deleted slide stays deleted
   if (T === Object.values(d.timeline).filter(t => !t.hide).map(t => t.at + t.title).sort().join()) o.timeline = d.timeline;
   return o;
 }
