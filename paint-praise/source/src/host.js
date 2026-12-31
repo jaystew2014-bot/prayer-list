@@ -183,7 +183,7 @@ function winDlg(k) {
   const s = scores(S.ledger, S.teams), R = ranking(k === 'total' ? s.total : s.by[k], S.teams), top = R.filter(t => t.rank === 1), tie = top.length > 1;
   modal('Announce the winner', `<div class="seg">${[['total', 'Overall'], ['lyric', 'Lyrically Correct'], ['word', 'Word Buzz']].map(([i, n]) => `<button data-a="winscope" data-id="${i}" class="${i === k ? 'on' : ''}">${n}</button>`).join('')}</div><ol class="rank">${R.slice(0, 6).map(t => `<li style="${teamStyle(t)}"><b>${t.rank}</b><span>${esc(t.name)}</span><em>${num(t.score)}</em></li>`).join('')}</ol>${!R.length ? '' : tie ? `<p><b>${top.length} teams are tied.</b></p><div class="stack"><button class="go" data-a="tiebreak" data-id="${top.map(t => t.id).join()}">Play a tie-breaker word</button><button data-a="announce" data-id="${k}">Announce them as co-winners</button></div>` : `<div class="stack"><button class="go" data-a="announce" data-id="${k}">Show ${esc(top[0].name)} on the TV</button></div>`}`);
 }
-const TYPES = { statement: 'Big message', note: 'Announcement', list: 'List', steps: 'Three steps', verse: 'Scripture', title: 'Game title', worship: 'Worship', brand: 'Welcome', join: 'Join with QR code', timeline: 'Schedule', board: 'Scoreboard', image: 'Picture' };
+const TYPES = { statement: 'Big message', note: 'Announcement', list: 'List', steps: 'Numbered steps', verse: 'Scripture', title: 'Game title', worship: 'Worship', brand: 'Welcome', join: 'Join with QR code', timeline: 'Schedule', board: 'Scoreboard', image: 'Picture' };
 const after = id => `<label>Place it after<select name="after">${list(S.slides).map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(s.sec)}: ${esc(s.title)}</option>`).join('')}</select></label>`;
 function slideDlg(id) {
   const s = id ? S.slides[id] : { type: 'statement', title: '', body: '', bg: 'a' };
@@ -306,13 +306,26 @@ function renderAll() {
   nextPreview(); top(); easyPanel(); pickPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }
 // A picture of every slide. Tap one to put it on the TV. Each picture is only drawn once it scrolls into view, so phones stay quick.
-let thumbs = new Map(), eye = null;
+let thumbs = new Map(), eye = null, moving = false, dragId = null;
+// Puts a slide where another visible slide is. It joins that slide's part of the evening.
+function moveSlide(id, to) {
+  const all = list(S.slides), from = all.findIndex(x => x.id === id), at = all.findIndex(x => x.id === to); if (from < 0 || at < 0 || from === at) return;
+  const sec = all[at].sec || '', [x] = all.splice(from, 1); all.splice(at, 0, x);
+  upd({ ...Object.fromEntries(all.map((s, n) => [`slides/${s.id}/n`, n])), [`slides/${id}/sec`]: sec }); say(`Moved: ${x.title || 'slide'}`);
+}
+A.movemode = () => { moving = !moving; pickPanel(); };
+A.mvl = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i - 1]) moveSlide(e.id, a[i - 1].id); };
+A.mvr = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i + 1]) moveSlide(e.id, a[i + 1].id); };
+document.addEventListener('dragstart', e => { const b = moving && e.target.closest?.('#pick .pw'); if (b) { dragId = b.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragId); b.classList.add('drag'); } });
+document.addEventListener('dragover', e => { if (!dragId) return; const b = e.target.closest?.('#pick .pw'); $$('#pick .over').forEach(x => x !== b && x.classList.remove('over')); if (b) { e.preventDefault(); b.classList.add('over'); } });
+document.addEventListener('drop', e => { const b = dragId && e.target.closest?.('#pick .pw'); if (b) { e.preventDefault(); moveSlide(dragId, b.dataset.id); } });
+document.addEventListener('dragend', () => { dragId = null; $$('#pick .drag,#pick .over').forEach(x => x.classList.remove('drag', 'over')); });
 function pickPanel() {
   const box = $('#pick'), off = !simple || L().view === 'game'; box.hidden = off; if (off) return;
-  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|'), cur = L().view === 'slides' ? curSlide() : '';
+  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|') + moving, cur = L().view === 'slides' ? curSlide() : '';
   if (box.dataset.sig !== sig || !box.firstChild) {
-    eye?.disconnect(); thumbs = new Map(); box.dataset.sig = sig; let sec = null, open = false;
-    box.innerHTML = '<h3>Pick a slide</h3><p class="hint">Tap a picture to put it on the TV.</p>' + a.map((s, i) => { let h = ''; if (s.sec !== sec) { h = `${open ? '</div>' : ''}<h4>${esc(sec = s.sec)}</h4><div class="pks">`; open = true; } return h + `<button class="pk" data-a="ezslide" data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>`; }).join('') + (open ? '</div>' : '');
+    eye?.disconnect(); thumbs = new Map(); box.dataset.sig = sig; const y = scrollY; let sec = null, open = false;
+    box.innerHTML = `<div class="pkh"><h3>${moving ? 'Move slides' : 'Pick a slide'}</h3>${btn('movemode', moving ? 'Done moving' : 'Move slides', moving ? 'go' : '')}</div><p class="hint">${moving ? 'Drag a picture to a new spot, or use the arrows.' : 'Tap a picture to put it on the TV.'}</p>` + a.map((s, i) => { let h = ''; if (s.sec !== sec) { h = `${open ? '</div>' : ''}<h4>${esc(sec = s.sec)}</h4><div class="pks">`; open = true; } return h + `<div class="pw" data-id="${esc(s.id)}" draggable="${moving}"><button class="pk" ${moving ? 'tabindex="-1"' : 'data-a="ezslide"'} data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>${moving ? `<div class="mv2">${btn('mvl', '◀', i ? '' : 'dim', s.id)}${btn('mvr', '▶', i < a.length - 1 ? '' : 'dim', s.id)}</div>` : ''}</div>`; }).join('') + (open ? '</div>' : ''); scrollTo(0, y);
     eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); const st = new Stage($('.pf>div', e.target), { mini: true }); clearInterval(st.iv); thumbs.set(e.target.dataset.id, st); drawThumb(e.target.dataset.id); } }, { rootMargin: '250px' });
     $$('.pk', box).forEach(b => eye.observe(b));
   }

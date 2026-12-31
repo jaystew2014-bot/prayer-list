@@ -104,3 +104,7 @@
 .vid{position:absolute;left:96px;top:12px;width:1728px;height:972px;border-radius:22px;background:var(--plum);color:var(--ivory);display:grid;place-content:center;text-align:center;gap:30px;box-shadow:0 0 0 8px var(--gold)}.vid h1{font-size:190px}.vid p{font-size:64px;font-weight:600}
 .vname{position:absolute;left:96px;top:1000px;font:400 50px/1.1 Capra;background:var(--ivory);padding:2px 26px 8px;border-radius:40px;margin-left:-10px!important}
 .stage.video .pill{top:auto;bottom:8px;right:96px;padding:4px 34px;font-size:34px;gap:20px}.stage.video .pill b{font-size:56px}
+
+/* numbered steps going down, and a slide that is only the QR code */
+.down{list-style:none;counter-reset:s;display:grid;gap:34px;font-size:70px;font-weight:600;line-height:1.15}.down li{counter-increment:s;display:flex;align-items:center;gap:40px}.down li::before{content:counter(s);flex:none;font:400 66px/112px Capra;width:112px;text-align:center;border-radius:50% 46% 52% 48%;background:var(--rose);color:#fff}.down li:nth-child(4n+2)::before{background:var(--teal)}.down li:nth-child(4n+3)::before{background:var(--plum)}.down li:nth-child(4n+4)::before{background:var(--gold);color:var(--deep)}
+.solo{position:absolute;inset:40px 110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:44px}.solo .qr{width:760px;background:#fff;border-radius:44px;padding:14px;box-shadow:0 0 0 10px var(--gold),0 22px 50px rgba(67,43,85,.25)}.solo .qr svg{display:block;width:100%}

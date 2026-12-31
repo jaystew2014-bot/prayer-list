@@ -1,0 +1,12 @@
+const { launch, sleep } = require('./lib');
+(async()=>{let n=0,k=0;const ok=(x,m,d='')=>{n++;if(x)k++;console.log(x?'ok  ':'FAIL',m,d)};const b=await launch(),c=await b.newContext({viewport:{width:1340,height:900}}),h=await c.newPage();h.on('pageerror',e=>console.log('FAIL page error',e.message));
+await h.goto('http://127.0.0.1:8080/local/host.html?mode=local');await sleep(2500);const ids=()=>h.evaluate(()=>[...document.querySelectorAll('.pw')].map(x=>x.dataset.id).slice(0,7).join());
+const live=()=>h.evaluate(()=>pp.S.live.slide+pp.S.live.view);const l0=await live(),a0=await ids();
+ok(await h.locator('.mv2').count()===0,'No arrows until asked');await h.click('[data-a=movemode]');await sleep(500);
+await h.click('.pw[data-id=s02] [data-a=mvr]');await sleep(700);ok((await ids()).startsWith('s01,sw1,s03,s02,s04'),'Right arrow moves one spot',await ids());
+await h.click('.pw[data-id=s02] [data-a=mvl]');await sleep(700);ok(await ids()===a0,'Left arrow moves it back');
+await h.evaluate(()=>pp.store.upd({'events/nye2026/slides/s03/on':false}));await sleep(500);await h.click('.pw[data-id=s02] [data-a=mvr]');await sleep(700);ok((await ids()).startsWith('s01,sw1,s04,s02,s05'),'Skips over hidden slides',await ids());
+await h.dragAndDrop('.pw[data-id=s05]','.pw[data-id=sw1]');await sleep(800);ok((await ids()).startsWith('s01,s05,sw1'),'Dragging works',await ids());
+await h.screenshot({path:'/tmp/mv.png'});await h.click('.pw[data-id=s06] [data-a=mvl]');await sleep(700);ok(await h.evaluate(()=>pp.S.slides.s06.sec)==='Welcome','Moving into another part joins it',await ids());
+ok(await live()===l0,'The TV does not change while moving');await h.click('[data-a=movemode]');await sleep(500);await h.click('.pk[data-id=s05]');await sleep(500);ok((await live()).startsWith('s05'),'Tapping shows slides again');
+await h.reload();await sleep(2500);ok((await ids()).startsWith('s01,s05,sw1'),'The new order is saved',await ids());console.log(`${k}/${n}`);await b.close()})();
