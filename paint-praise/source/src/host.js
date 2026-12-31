@@ -128,7 +128,7 @@ const A = {
   ezsec(e) { const s = slidesOn().find(x => x.sec === e.id); if (!s) return; if (L().view === 'game') return modal(`Leave the game and go to ${esc(e.id)}?`, `<p>Scores are saved.</p><div class="stack">${btn('ezslide', 'Yes, go to ' + esc(e.id), 'go', s.id)}${btn('x', 'Stay in the game')}</div>`); goSlide(s.id); },
   ezwords() { modal('Choose a word', `<div class="wb">${words().map(w => btn('showword', esc(w.w), w.used ? 'used' : '', w.id)).join('')}</div><p class="hint">Crossed-out words were already used.</p>`); },
   ezfix() { fixDlg(); }, ezteams() { modal('Which team?', `<div class="chips">${activeTeams(S.teams).map(t => chip(t, 'more')).join('')}</div>`); },
-  ezjump() { let sec = null; modal('Go to a slide', `<div class="jump">${slidesOn().map(s => (s.sec !== sec ? `<h4>${esc(sec = s.sec)}</h4>` : '') + `<button data-a="ezslide" data-id="${s.id}">${esc(s.title || TYPES[s.type])}</button>`).join('')}</div>`); }, ezslide(e) { dlg.close(); goSlide(e.id); },
+  ezjump() { let sec = null; modal('Go to a slide', `<div class="jump">${slidesOn().map(s => (s.sec !== sec ? `<h4>${esc(sec = s.sec)}</h4>` : '') + `<button data-a="ezslide" data-id="${s.id}">${esc(s.title || TYPES[s.type])}</button>`).join('')}</div>`); }, ezslide(e) { dlg.close(); goSlide(e.id); const s = S.slides[e.id]; say(`On the TV: ${s?.title || 'your slide'}`); },
   ezundo() { dlg.close(); undo(); }, ezworship() { dlg.close(); worship(); }, ezqr() { dlg.close(); upd({ 'live/open': false, 'live/view': 'join', 'live/prev': L().view }); },
   editslide(e) { slideDlg(e.id); }, addslide() { slideDlg(null); }, hideslide(e) { upd({ [`slides/${e.id}/on`]: S.slides[e.id].on === false }); }, slideup(e) { swap('slides', e.id, -1); }, slidedown(e) { swap('slides', e.id, 1); },
   delslide(e) { const s = S.slides[e.id]; upd({ [`slides/${e.id}`]: null, ...(s.media ? { [`media/${s.media}`]: null } : {}), ...(L().slide === e.id ? { 'live/slide': slidesOn().find(x => x.id !== e.id)?.id || null } : {}) }); dlg.close(); say('Slide deleted.'); },
@@ -288,7 +288,7 @@ function insert(items, afterId) { const a = list(S.slides), i = a.findIndex(s =>
 /* ---------- screens ---------- */
 function shell() {
   document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear();
-  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="easy"></section><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><button class="pvb" data-a="ezprev" aria-label="Go back"><div id="frame"><div id="mini"></div></div><span>◀ Back</span></button></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><button class="pvb nx" data-a="forward" aria-label="Go forward"><div id="frame2"><div id="mini2"></div></div><span>Next ▶</span></button></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="mbar" aria-label="Quick buttons"></nav><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
+  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><div id="left"><section id="easy"></section><section id="pick"></section></div><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><button class="pvb" data-a="ezprev" aria-label="Go back"><div id="frame"><div id="mini"></div></div><span>◀ Back</span></button></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><button class="pvb nx" data-a="forward" aria-label="Go forward"><div id="frame2"><div id="mini2"></div></div><span>Next ▶</span></button></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="mbar" aria-label="Quick buttons"></nav><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
   stage = new Stage($('#mini'), { mini: true }); stage2 = new Stage($('#mini2'), { mini: true });
 }
 const panels = new Map();
@@ -299,8 +299,23 @@ function musicGuard() { const l = L(); if (!l.vid?.bg) return; const t = S.slide
 function renderAll() {
   if (!built || !S.ready) return; musicGuard();
   stage.set({ ...S, buzz: { [L().round]: S.buzz || {} }, now });
-  nextPreview(); top(); easyPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
+  nextPreview(); top(); easyPanel(); pickPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }
+// A picture of every slide. Tap one to put it on the TV. Each picture is only drawn once it scrolls into view, so phones stay quick.
+let thumbs = new Map(), eye = null;
+function pickPanel() {
+  const box = $('#pick'), off = !simple || L().view === 'game'; box.hidden = off; if (off) return;
+  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|'), cur = L().view === 'slides' ? curSlide() : '';
+  if (box.dataset.sig !== sig || !box.firstChild) {
+    eye?.disconnect(); thumbs = new Map(); box.dataset.sig = sig; let sec = null, open = false;
+    box.innerHTML = '<h3>Pick a slide</h3><p class="hint">Tap a picture to put it on the TV.</p>' + a.map((s, i) => { let h = ''; if (s.sec !== sec) { h = `${open ? '</div>' : ''}<h4>${esc(sec = s.sec)}</h4><div class="pks">`; open = true; } return h + `<button class="pk" data-a="ezslide" data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>`; }).join('') + (open ? '</div>' : '');
+    eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); const st = new Stage($('.pf>div', e.target), { mini: true }); clearInterval(st.iv); thumbs.set(e.target.dataset.id, st); drawThumb(e.target.dataset.id); } }, { rootMargin: '250px' });
+    $$('.pk', box).forEach(b => eye.observe(b));
+  }
+  $$('.pk', box).forEach(b => { const on = b.dataset.id === cur; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  for (const id of thumbs.keys()) drawThumb(id);
+}
+function drawThumb(id) { thumbs.get(id)?.set({ ...S, live: { view: 'slides', slide: id, round: 'pic', open: false }, buzz: {}, now }); }
 // Works out what the TV will show after the next step, for the "Coming up next" picture.
 function nextPreview() {
   const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === curSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next', act = nx ? ['next'] : [];
