@@ -114,7 +114,11 @@ export function timerLeft(t, now) { if (!t) return null; return t.run ? Math.max
 export const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(Math.max(0, s)); };
 // Automatic slide advance is computed from a start time, so host and TV always agree.
 // It loops inside the current section and never runs ahead into a game or into worship.
+// The arrival slides (title, welcome, tonight's schedule) can take turns on the TV until the host moves on or taps Keep still.
+export const LOOP = ['s01', 'sw1', 's05'], LOOP_MS = 12000;
+export const looping = (live, slides) => !!live?.loop && LOOP.includes(live.slide) && LOOP.every(id => slides?.[id] && slides[id].on !== false);
 export function slideAt(live, slides, settings, now) {
+  if (looping(live, slides)) return LOOP[(LOOP.indexOf(live.slide) + Math.floor(Math.max(0, now - live.loop) / LOOP_MS)) % LOOP.length];
   const all = list(slides).filter(s => s.on !== false), cur = slides?.[live.slide];
   if (!cur) return all[0]?.id || null;
   if (!live.auto) return live.slide;

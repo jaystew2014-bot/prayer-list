@@ -2,7 +2,7 @@
 import { openStore, LS, hasFirebase, dig } from './store.js';
 import { Stage } from './stage.js';
 import { unzipSync } from 'fflate';
-import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap, upgrades, changes, keepMedia, loadMedia } from './core.js';
+import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, LOOP, looping, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap, upgrades, changes, keepMedia, loadMedia } from './core.js';
 const app = $('#app'), dlg = $('#dlg'), S = {}, KEYS = ['meta', 'settings', 'live', 'teams', 'slides', 'words', 'timeline', 'ledger', 'claims', 'requests', 'presence', 'media', 'turns'];
 let simple = LS.get('pp.easyview') !== '0';
 // What the big button does after a slide. Editable per slide ("then"); these are the built-in slides.
@@ -13,10 +13,11 @@ const cueOf = s => s ? s.cue ?? CUES[s.id] ?? '' : '';
 let nextAct = [], lastNav = 0, lastMain = 0;
 let store, eid, stops = [], buzzStop, stage, stage2, tab = 'game', built = false, online = true, lastTap = 0;
 const E = p => `events/${eid}/${p}`, cfg = () => ({ ...SETTINGS, ...S.settings }), L = () => S.live || {}, now = () => store.now();
-const upd = o => store.upd(Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v]))).catch(e => say('That did not save. ' + (/PERMISSION/i.test(e.message) ? 'Please sign in again.' : 'Check the connection.')));
+const upd = o => store.upd(Object.keys(o).includes('live/slide') && !('live/loop' in o) ? upd2({ ...o, 'live/loop': null }) : upd2(o)).catch(e => say('That did not save. ' + (/PERMISSION/i.test(e.message) ? 'Please sign in again.' : 'Check the connection.')));   // choosing any slide ends the rotation
+const upd2 = o => (Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v])));
 let mt; const say = t => { const m = $('#msg'); m.textContent = t; m.className = 'on'; clearTimeout(mt); mt = setTimeout(() => { m.className = ''; }, 3200); };
 const team = id => S.teams?.[id], order = () => buzzOrder(S.buzz, S.teams || {}, cfg().tieMs), slidesOn = () => list(S.slides).filter(s => s.on !== false);
-const curSlide = () => slideAt(L(), S.slides, cfg(), now());
+const curSlide = () => slideAt(L(), S.slides, cfg(), now()), rotating = () => looping(L(), S.slides), navSlide = () => rotating() ? LOOP[1] : curSlide();   // while the welcome slides take turns, Next goes on to Join your team
 const chip = (t, a, x = '') => `<button class="tchip" style="${teamStyle(t)}" data-a="${a}" data-id="${esc(t.id)}">${esc(t.name)}${x}</button>`;
 
 /* ---------- actions ---------- */
@@ -59,7 +60,7 @@ function resetScores(game) {
   if (!Object.keys(o).length) return say('Those scores are already zero.'); upd(o); say('Scores reset. Undo brings them back.');
 }
 function step(d) {
-  const a = slidesOn(), cur = curSlide(); let i = a.findIndex(s => s.id === cur); if (i < 0) i = 0;
+  const a = slidesOn(), cur = navSlide(); let i = a.findIndex(s => s.id === cur); if (i < 0) i = 0;
   if (L().view !== 'slides' && d < 0) return upd({ ...leave(), 'live/view': 'slides', 'live/resume': L().view === 'game' && !L().tb ? L().game : null });   // remember the game so Next returns to it
   const n = a[Math.max(0, Math.min(a.length - 1, i + d))]; if (n) goSlide(n.id);
 }
@@ -73,6 +74,8 @@ const A = {
   tab(e) { if (e.id === 'easy') return A.easy(); tab = e.id; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
   prev() { step(-1); }, next() { step(1); }, slides() { upd({ ...leave(), 'live/view': 'slides' }); }, board() { upd({ 'live/open': false, 'live/view': 'board' }); }, game() { upd({ 'live/view': 'game' }); }, qr() { upd({ 'live/open': false, 'live/view': 'join' }); },
   slide(e) { goSlide(e.id); }, worship,
+  rotate() { upd({ ...leave(), 'live/view': 'slides', 'live/slide': LOOP.includes(curSlide()) ? curSlide() : LOOP[0], 'live/loop': store.ts, 'live/auto': null }); say('The welcome slides are taking turns.'); },
+  still() { upd({ 'live/slide': curSlide() }); say('Staying on this slide.'); },
   auto() { const on = !L().auto; upd({ 'live/auto': on ? store.ts : null, 'live/slide': curSlide() }); say(on ? 'Slides in this section now change by themselves.' : 'Slides are back to manual.'); },
   pick(e) { newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
   word() { showWord(nextWord()); }, showword(e) { dlg.close(); showWord({ id: e.id, ...S.words[e.id] }); },
@@ -201,7 +204,7 @@ function fixDlg() {
 }
 /* ---------- easy view: one big button that is always the next step ---------- */
 function easyPanel() {
-  const l = L(), a = slidesOn(), cur = curSlide(), i = a.findIndex(s => s.id === cur), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), c = cfg(), v = l.view, g = l.game;
+  const l = L(), a = slidesOn(), cur = navSlide(), i = a.findIndex(s => s.id === cur), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), c = cfg(), v = l.view, g = l.game;
   const big = (act, main, sub = '', id = '', cls = 'go') => `<button class="ez ${cls}" data-a="${act}" data-id="${esc(id)}">${main}${sub ? `<small>${sub}</small>` : ''}</button>`, more = (...b) => `<div class="ezr">${b.filter(Boolean).join('')}</div>`, line = t => `<p class="ezl">${t}</p>`;
   const tmc = l.timer && l.timer.kind !== 'activity' ? timerBox() : '', phones = T.filter(t => S.presence?.[S.claims?.[t.id]?.uid]?.on).length, nm = id => esc(team(id)?.name || ''), done = big('next', nx ? 'Go on' : 'Done', nx ? `Next: ${esc(nx.title)}` : '', '', 'plain');
   let h;
@@ -239,6 +242,7 @@ function easyPanel() {
     const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], again = t && l.resume === t, sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
     h = line(s ? `<b>${esc(s.title || 'Picture')}</b>${cueOf(s) ? `<span class="cue">${esc(cueOf(s))}</span>` : ''}${s.type === 'join' || s.type === 'steps' || s.type === 'note' && s.sec === 'Welcome' ? `<br>${phones} of ${T.length} tables have joined` : ''}` : 'Ready') + (v === 'board' && !lab ? line('Scores are showing.') : '');
     h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', again ? 'Back to the game' : lab, again ? 'Picks up where you left off' : sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
+    if (v === 'slides' && LOOP.includes(s?.id) && LOOP.every(id => S.slides[id]?.on !== false && S.slides[id])) h += `<div class="ezr">${rotating() ? btn('still', '■ Keep this slide still', 'on') : btn('rotate', '⟳ Rotate the welcome slides')}</div>`;
     if (s?.type !== 'worship') { const bg = !!(l.vid?.bg && cfg().yt), two = s?.type !== 'title'; h += `<div class="ezr" style="grid-template-columns:${two ? '1fr 1fr' : '1fr'}">${btn('video', '♪ Music videos')}${two ? btn('music', bg ? '■ Stop music' : '♪ Music only') : ''}</div>`; if (bg && two) h += `<div class="ezr" style="grid-template-columns:1fr 1fr 1fr">${btn('vidnext', 'Skip')}${btn('viddown', '− Quieter')}${btn('vidup', '+ Louder')}</div>`; }
   }
   if (l.timer?.kind === 'activity') h += timerBox();
@@ -312,13 +316,13 @@ function pickPanel() {
     eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); const st = new Stage($('.pf>div', e.target), { mini: true }); clearInterval(st.iv); thumbs.set(e.target.dataset.id, st); drawThumb(e.target.dataset.id); } }, { rootMargin: '250px' });
     $$('.pk', box).forEach(b => eye.observe(b));
   }
-  $$('.pk', box).forEach(b => { const on = b.dataset.id === cur; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  $$('.pk', box).forEach(b => { const on = b.dataset.id === cur || (cur && rotating() && LOOP.includes(b.dataset.id)); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   for (const id of thumbs.keys()) drawThumb(id);
 }
 function drawThumb(id) { thumbs.get(id)?.set({ ...S, live: { view: 'slides', slide: id, round: 'pic', open: false }, buzz: {}, now }); }
 // Works out what the TV will show after the next step, for the "Coming up next" picture.
 function nextPreview() {
-  const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === curSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next', act = nx ? ['next'] : [];
+  const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === navSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next', act = nx ? ['next'] : [];
   if ((l.view === 'board' || l.view === 'join') && l.prev) { v = { ...l, view: l.prev }; act = ['ezback']; }
   else if (l.view === 'game' && l.game === 'word' && nextWord()) { v = { ...base, view: 'game', game: 'word', word: nextWord().w }; t = 'Next word'; act = ['word']; }
   else if (l.view === 'game' && l.game === 'lyric' && T.length) { v = { ...base, view: 'game', game: 'lyric', turn: (nextTable() || T[0]).id }; t = 'Next table'; act = ['upteam', v.turn]; }
@@ -350,7 +354,7 @@ function stripBar() {
 }
 const timerBox = () => { const t = L().timer; if (!t) return ''; return `<div class="tm" data-tm><span>${esc(t.label || 'Timer')}</span><b></b>${btn('pause', t.run ? 'Pause' : 'Resume')}${btn('stop', 'Clear')}</div>`; };
 function showPanel() {
-  const a = slidesOn(), cur = curSlide(), i = a.findIndex(s => s.id === cur), nx = a[i + 1]; let sec = null;
+  const a = slidesOn(), cur = navSlide(), i = a.findIndex(s => s.id === cur), nx = a[i + 1]; let sec = null;
   paint('#showb', `<p class="nexts">${nx ? `Next slide: <b>${esc(nx.title)}</b>` : 'This is the last slide.'}</p><div class="row">${btn('qr', 'Show QR code', L().view === 'join' ? 'on' : '')}${btn('video', '♪ Music videos', L().view === 'video' ? 'on' : '')}${btn('winner', 'Winner…')}${btn('worship', 'Worship')}${btn('auto', L().auto ? 'Auto slides: ON' : 'Auto slides: off', L().auto ? 'on' : '')}</div><h3>Countdown on the TV</h3>${L().timer?.kind === 'activity' ? timerBox() : `<div class="row">${[5, 10, 15, 20].map(m => `<button data-a="act" data-id="${m}">${m} min</button>`).join('')}${btn('actnext', 'Until next activity')}</div>`}<h3>Jump to a slide</h3><div class="jump" data-keep>${a.map(s => { const h = s.sec !== sec ? `<h4>${esc(sec = s.sec)}</h4>` : ''; return h + `<button data-a="slide" data-id="${s.id}" class="${s.id === cur ? 'on' : ''}">${esc(s.title || TYPES[s.type])}<small>${TYPES[s.type] || ''}</small></button>`; }).join('')}</div>`);
 }
 function buzzBox() {

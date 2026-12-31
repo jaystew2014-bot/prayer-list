@@ -166,7 +166,7 @@ export class Stage {
   }
   tick() {
     const S = this.S; if (!S) return; const L = S.live, t = L.timer, left = timerLeft(t, S.now());
-    if (L.auto && L.view === 'slides' && slideAt(L, S.slides, S.settings, S.now()) !== this.slideId) return this.render();
+    if ((L.auto || L.loop) && L.view === 'slides' && slideAt(L, S.slides, S.settings, S.now()) !== this.slideId) return this.render();
     const inGame = this.kind === 'game', ring = $('.ring', this.scene), showRing = inGame && t && t.kind !== 'activity';
     if (ring) { ring.hidden = !showRing; if (showRing) { const f = t.dur ? left / t.dur : 0; $('.p', ring).style.strokeDashoffset = 100 - f * 100; const x = left <= 0 ? 'Time!' : mmss(left); const b = $('b', ring); if (b.textContent !== x) b.textContent = x; ring.classList.toggle('low', left <= Math.min(5000, t.dur * .34)); ring.classList.toggle('done', left <= 0); } }
     const showPill = t && !showRing && this.kind !== 'winner' && !(this.slide?.type === 'worship') && t.kind === 'activity';
