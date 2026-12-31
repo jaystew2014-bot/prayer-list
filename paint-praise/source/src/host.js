@@ -328,14 +328,13 @@ function renderAll() {
   nextPreview(); top(); easyPanel(); pickPanel(); homePanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }
 // A picture of every slide. Tap one to put it on the TV. Each picture is only drawn once it scrolls into view, so phones stay quick.
-let thumbs = new Map(), eye = null, moving = false, dragId = null; const unfolded = new Set(), mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;   // with a mouse, pictures can be dragged any time
+let thumbs = new Map(), eye = null, moving = false, dragId = null; const mouse = matchMedia('(hover:hover) and (pointer:fine)').matches;   // with a mouse, pictures can be dragged any time
 // Puts a slide where another visible slide is. It joins that slide's part of the evening.
 function moveSlide(id, to) {
   const all = list(S.slides), from = all.findIndex(x => x.id === id), at = all.findIndex(x => x.id === to); if (from < 0 || at < 0 || from === at) return;
   const sec = all[at].sec || '', [x] = all.splice(from, 1); all.splice(at, 0, x);
   upd({ ...Object.fromEntries(all.map((s, n) => [`slides/${s.id}/n`, n])), [`slides/${id}/sec`]: sec }); say(`Moved: ${x.title || 'slide'}`);
 }
-A.fold = e => { const x = e.id; if (unfolded.has(x)) unfolded.delete(x); else unfolded.add(x); pickPanel(); };
 A.movemode = () => { moving = !moving; pickPanel(); };
 A.mvl = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i - 1]) moveSlide(e.id, a[i - 1].id); };
 A.mvr = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i + 1]) moveSlide(e.id, a[i + 1].id); };
@@ -345,10 +344,10 @@ document.addEventListener('drop', e => { const b = dragId && e.target.closest?.(
 document.addEventListener('dragend', () => { dragId = null; $$('#pick .drag,#pick .over').forEach(x => x.classList.remove('drag', 'over')); });
 function pickPanel() {
   const box = $('#pick'), off = !simple || L().view === 'game'; box.hidden = off; if (off) return;
-  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|') + moving + [...unfolded] + (S.slides?.[navSlide()]?.sec || ''), here = S.slides?.[navSlide()]?.sec, cur = L().view === 'slides' ? curSlide() : '';
+  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|') + moving, cur = L().view === 'slides' ? curSlide() : '';
   if (box.dataset.sig !== sig || !box.firstChild) {
     eye?.disconnect(); thumbs = new Map(); box.dataset.sig = sig; box.classList.toggle('mvm', moving); const y = scrollY; let sec = null, open = false;
-    box.innerHTML = `<div class="pkh"><h3>${moving ? 'Move slides' : 'Pick a slide'}</h3>${btn('movemode', moving ? 'Done moving' : 'Move slides', moving ? 'go' : '')}</div><p class="hint">${moving ? 'Drag a picture to a new spot, or use the arrows.' : mouse ? 'Click a picture to put it on the TV. Drag it to move it.' : 'Tap a picture to put it on the TV.'}</p>` + a.map((s, i) => { const show = moving || s.sec === here || unfolded.has(s.sec); let h = ''; if (s.sec !== sec) { sec = s.sec; h = `${open ? '</div>' : ''}${moving || sec === here ? `<h4>${esc(sec)}</h4>` : `<button class="fold" data-a="fold" data-id="${esc(sec)}" aria-expanded="${show}"><span>${esc(sec)}</span><small>${a.filter(x => x.sec === sec).length} ${show ? '▴' : '▾'}</small></button>`}<div class="pks">`; open = true; } return !show ? h : h + `<div class="pw" data-id="${esc(s.id)}" draggable="${moving || mouse}"><button class="pk" ${moving ? 'tabindex="-1"' : 'data-a="ezslide"'} data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>${moving ? `<div class="mv2">${btn('mvl', '◀', i ? '' : 'dim', s.id)}${btn('mvr', '▶', i < a.length - 1 ? '' : 'dim', s.id)}</div>` : ''}</div>`; }).join('') + (open ? '</div>' : ''); scrollTo(0, y);
+    box.innerHTML = `<div class="pkh"><h3>${moving ? 'Move slides' : 'Pick a slide'}</h3>${btn('movemode', moving ? 'Done moving' : 'Move slides', moving ? 'go' : '')}</div><p class="hint">${moving ? 'Drag a picture to a new spot, or use the arrows.' : mouse ? 'Click a picture to put it on the TV. Drag it to move it.' : 'Tap a picture to put it on the TV.'}</p>` + a.map((s, i) => { let h = ''; if (s.sec !== sec) { sec = s.sec; h = `${open ? '</div>' : ''}<h4>${esc(sec)}</h4><div class="pks">`; open = true; } return h + `<div class="pw" data-id="${esc(s.id)}" draggable="${moving || mouse}"><button class="pk" ${moving ? 'tabindex="-1"' : 'data-a="ezslide"'} data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>${moving ? `<div class="mv2">${btn('mvl', '◀', i ? '' : 'dim', s.id)}${btn('mvr', '▶', i < a.length - 1 ? '' : 'dim', s.id)}</div>` : ''}</div>`; }).join('') + (open ? '</div>' : ''); scrollTo(0, y);
     eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); const st = new Stage($('.pf>div', e.target), { mini: true }); clearInterval(st.iv); thumbs.set(e.target.dataset.id, st); drawThumb(e.target.dataset.id); } }, { rootMargin: '250px' });
     $$('.pk', box).forEach(b => eye.observe(b));
   }

@@ -4,7 +4,7 @@ await h.goto('http://127.0.0.1:8080/local/host.html?mode=local');await sleep(250
 const tv=()=>t.evaluate(()=>pp.stage.slideId),tap=async a=>{await h.locator(`#easy [data-a=${a}]`).first().click();await sleep(700)};
 await h.locator('.pk[data-id=s01]').click();await sleep(700);await tap('rotate');await h.screenshot({path:'/tmp/rot.png'});
 const seen=[];for(let i=0;i<5;i++){seen.push(await tv());await sleep(i?12000:11500)}ok(seen.join()==='s01,sw1,s05,s09,s01','TV goes back and forth',seen.join());
-ok(await h.locator('.pk.on').count()===3,'All three open pictures are marked');ok(/Join your team/.test(await h.innerText('#easy .ez')),'Next goes to the slide after both');
+ok(await h.locator('.pk.on').count()===4,'All four pictures are marked');ok(/Join your team/.test(await h.innerText('#easy .ez')),'Next goes to the slide after both');
 await tap('still');const s=await tv();await sleep(13500);ok(await tv()===s,'Keep still holds the slide',s);ok(await h.locator('#easy [data-a=rotate]').count()===1,'Rotate button comes back');
 await tap('rotate');await tap('music').catch(()=>{});await h.keyboard.press('Escape');await sleep(300);await tap('next');ok(await tv()==='s02','Next leaves the rotation',await tv());await sleep(13000);ok(await tv()==='s02','It does not come back');
 await h.locator('.pk[data-id=sw1]').click();await sleep(700);await sleep(13000);ok(await tv()==='sw1','Picking a picture stays still',await tv());
