@@ -37,7 +37,7 @@ const full = async () => { try { await document.documentElement.requestFullscree
 // Going full screen uses up the click, so the video player gets its start first and full screen follows a moment later.
 start.onclick = () => {
   start.hidden = true; stayAwake(); tone('tap'); yt.clickAt = Date.now(); if (!saved()) { video(); return full(); }
-  const t0 = Date.now(), go = () => { warm(); video(); setTimeout(full, 400); }, wait = () => (yt.warm || (yt.ready && state() === 5) || Date.now() - t0 > 1500) ? go() : setTimeout(wait, 100); wait();
+  const t0 = Date.now(), go = () => { warm(); video(); setTimeout(full, 400); }, wait = () => (yt.warm || (yt.ready && state() === 5) || Date.now() - t0 > 3500) ? go() : setTimeout(wait, 100); wait();
 };
 // Music videos: a YouTube player in its own layer over the slides. It only plays while the host has it on the TV,
 // pauses the moment anything else is shown, and picks up where it left off next time.
@@ -67,7 +67,7 @@ function api() {
 }
 function cue(w) {   // get a playlist ready without playing it (after a refresh, near where it was)
   let was = {}; try { was = JSON.parse(sessionStorage['pp.yt'] || '{}'); } catch {} if (was.key !== w) was = {};
-  yt.key = w; yt.n = S.live?.vid?.n || 0; yt.bad = 0; yt.failed = false; yt.loop = false; const id = w.slice(2);
+  yt.key = w; yt.n = S.live?.vid?.n || 0; yt.top = S.live?.vid?.top || 0; yt.bad = 0; yt.failed = false; yt.loop = false; const id = w.slice(2);
   if (w[0] === 'l') yt.p.cuePlaylist({ listType: 'playlist', list: id, index: was.i || 0, startSeconds: was.t || 0 }); else yt.p.cueVideoById(id, was.t || 0);
 }
 function warm() { if (!yt.ready || yt.warm || !yt.key || wantPlay() || Date.now() - yt.clickAt > 4000) return; try { yt.p.setVolume(2); yt.p.playVideo(); } catch {} setTimeout(() => { if (!wantPlay() && going()) yt.p.pauseVideo(); }, 6000); }
@@ -82,6 +82,7 @@ function video() {
   if (!a) { box.classList.add('off'); yt.askAt = 0; if (yt.ready && (state() === 1 || (state() === 3 && Date.now() - yt.clickAt > 6000))) yt.p.pauseVideo(); if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return note(); }
   if (!yt.ready) { box.classList.add('off'); return note(); }
   if (yt.n !== n) { yt.n = n; if (a[0] === 'l') yt.p.nextVideo(); }
+  const top = S.live?.vid?.top || 0; if (yt.top !== top) { yt.top = top; try { sessionStorage.removeItem('pp.yt'); if (a[0] === 'l') yt.p.playVideoAt(0); else yt.p.seekTo(0); } catch {} }   // the host asked to start the playlist over
   box.classList.toggle('off', !w || yt.failed);   // music only keeps the picture hidden
   if (wantPlay()) { try { yt.p.setVolume(vol()); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
   note();
