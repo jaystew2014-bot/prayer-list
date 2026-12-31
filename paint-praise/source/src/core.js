@@ -23,7 +23,7 @@ export const pts = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 export const num = n => (n < 0 ? '−' : '') + Math.abs(n);
 
 export const GAMES = { practice: 'Practice Round', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz' };
-export const SETTINGS = { neg: true, right: 1, wrong: -1, pass: -1, challenge: 3, word: 1, ansSecs: 5, turnSecs: 60, chalSecs: 30, tieMs: 150, fx: 'full', sound: true, slideSecs: 15, handoff: '20:45', autoWorship: false };
+export const SETTINGS = { neg: true, right: 1, wrong: -1, pass: -1, challenge: 3, word: 1, ansSecs: 5, turnSecs: 60, chalSecs: 30, tieMs: 150, fx: 'full', sound: true, slideSecs: 15, handoff: '20:45', autoWorship: false, g1: 'turn' };
 export const LIVE = { view: 'slides', slide: 's01', game: 'practice', open: false };
 export const META = { name: 'Paint & Praise', tagline: 'Praise Your Way into 2027', org: 'Whitehouse Church of God in Christ', date: '2026-12-31', time: '7:00–9:00 PM' };
 export const EVENT_ID = 'nye2026';
@@ -114,11 +114,14 @@ export function timerLeft(t, now) { if (!t) return null; return t.run ? Math.max
 export const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : String(Math.max(0, s)); };
 // Automatic slide advance is computed from a start time, so host and TV always agree.
 // It loops inside the current section and never runs ahead into a game or into worship.
-// The arrival slides (title, welcome, tonight's schedule) can take turns on the TV until the host moves on or taps Keep still.
-export const LOOP = ['s01', 'sw1', 's05'], LOOP_MS = 12000;
-export const looping = (live, slides) => !!live?.loop && LOOP.includes(live.slide) && LOOP.every(id => slides?.[id] && slides[id].on !== false);
+// Groups of slides that can take turns on the TV until the host moves on or taps Keep still. Hidden slides are skipped.
+// nav is the slide that Next carries on from.
+export const LOOPS = [{ ids: ['s01', 'sw1', 's05', 's09'], nav: 'sw1' }, { ids: ['s14', 's15'], nav: 's15' }], LOOP_MS = 12000;
+export const loopOf = (slides, id) => (LOOPS.find(g => g.ids.includes(id))?.ids || []).filter(x => slides?.[x] && slides[x].on !== false);
+export const loopNav = (slides, id) => { const g = LOOPS.find(x => x.ids.includes(id)), a = loopOf(slides, id); return a.includes(g?.nav) ? g.nav : a[0]; };
+export const looping = (live, slides) => { const a = loopOf(slides, live?.slide); return !!live?.loop && a.length > 1 && a.includes(live.slide); };
 export function slideAt(live, slides, settings, now) {
-  if (looping(live, slides)) return LOOP[(LOOP.indexOf(live.slide) + Math.floor(Math.max(0, now - live.loop) / LOOP_MS)) % LOOP.length];
+  if (looping(live, slides)) { const a = loopOf(slides, live.slide); return a[(a.indexOf(live.slide) + Math.floor(Math.max(0, now - live.loop) / LOOP_MS)) % a.length]; }
   const all = list(slides).filter(s => s.on !== false), cur = slides?.[live.slide];
   if (!cur) return all[0]?.id || null;
   if (!live.auto) return live.slide;

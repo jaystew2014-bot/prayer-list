@@ -2,7 +2,7 @@
 import { openStore, LS, hasFirebase, dig } from './store.js';
 import { Stage } from './stage.js';
 import { unzipSync } from 'fflate';
-import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, LOOP, looping, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap, upgrades, changes, keepMedia, loadMedia } from './core.js';
+import { $, $$, esc, PALETTE, teamStyle, list, activeTeams, buzzOrder, scores, ranking, timerLeft, mmss, slideAt, loopOf, loopNav, looping, atMs, clock, num, pts, ord, GAMES, SETTINGS, EVENT_ID, defaultEvent, stayAwake, baseURL, saveSnap, upgrades, changes, keepMedia, loadMedia } from './core.js';
 const app = $('#app'), dlg = $('#dlg'), S = {}, KEYS = ['meta', 'settings', 'live', 'teams', 'slides', 'words', 'timeline', 'ledger', 'claims', 'requests', 'presence', 'media', 'turns'];
 let simple = LS.get('pp.easyview') !== '0';
 // What the big button does after a slide. Editable per slide ("then"); these are the built-in slides.
@@ -17,7 +17,7 @@ const upd = o => store.upd(Object.keys(o).includes('live/slide') && !('live/loop
 const upd2 = o => (Object.fromEntries(Object.entries(o).map(([k, v]) => [E(k), v])));
 let mt; const say = t => { const m = $('#msg'); m.textContent = t; m.className = 'on'; clearTimeout(mt); mt = setTimeout(() => { m.className = ''; }, 3200); };
 const team = id => S.teams?.[id], order = () => buzzOrder(S.buzz, S.teams || {}, cfg().tieMs), slidesOn = () => list(S.slides).filter(s => s.on !== false);
-const curSlide = () => slideAt(L(), S.slides, cfg(), now()), rotating = () => looping(L(), S.slides), navSlide = () => rotating() ? LOOP[1] : curSlide();   // while the welcome slides take turns, Next goes on to Join your team
+const curSlide = () => slideAt(L(), S.slides, cfg(), now()), rotating = () => looping(L(), S.slides), navSlide = () => rotating() ? loopNav(S.slides, L().slide) : curSlide();   // while slides take turns, Next goes past all of them
 const chip = (t, a, x = '') => `<button class="tchip" style="${teamStyle(t)}" data-a="${a}" data-id="${esc(t.id)}">${esc(t.name)}${x}</button>`;
 
 /* ---------- actions ---------- */
@@ -74,10 +74,10 @@ const A = {
   tab(e) { if (e.id === 'easy') return A.easy(); tab = e.id; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
   prev() { step(-1); }, next() { step(1); }, slides() { upd({ ...leave(), 'live/view': 'slides' }); }, board() { upd({ 'live/open': false, 'live/view': 'board' }); }, game() { upd({ 'live/view': 'game' }); }, qr() { upd({ 'live/open': false, 'live/view': 'join' }); },
   slide(e) { goSlide(e.id); }, worship,
-  rotate() { upd({ ...leave(), 'live/view': 'slides', 'live/slide': LOOP.includes(curSlide()) ? curSlide() : LOOP[0], 'live/loop': store.ts, 'live/auto': null }); say('The welcome slides are taking turns.'); },
+  rotate() { upd({ ...leave(), 'live/view': 'slides', 'live/slide': curSlide(), 'live/loop': store.ts, 'live/auto': null }); say('These slides are taking turns.'); },
   still() { upd({ 'live/slide': curSlide() }); say('Staying on this slide.'); },
   auto() { const on = !L().auto; upd({ 'live/auto': on ? store.ts : null, 'live/slide': curSlide() }); say(on ? 'Slides in this section now change by themselves.' : 'Slides are back to manual.'); },
-  pick(e) { newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
+  pick(e) { newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': cfg().g1 }); },
   word() { showWord(nextWord()); }, showword(e) { dlg.close(); showWord({ id: e.id, ...S.words[e.id] }); },
   skip() { const w = nextWord(); if (w) upd({ [`words/${w.id}/used`]: 'skip' }); }, wordmenu(e) { wordDlg(e.id); },
   toggleword(e) { upd({ [`words/${e.id}/used`]: S.words[e.id].used ? null : 'yes' }); dlg.close(); },
@@ -97,6 +97,7 @@ const A = {
   up(e) { move(e.id, -1); }, down(e) { move(e.id, 1); }, unbuzz(e) { upd({ [`buzz/${L().round}/${e.id}`]: null, [`live/res/${e.id}`]: null, ...(L().turn === e.id ? { 'live/turn': null, ...clearGameTimer() } : {}) }); say(`${team(e.id).name} removed. They can buzz again.`); },
   manual() { const r = activeTeams(S.teams).filter(t => !S.buzz?.[t.id]); modal('Buzz for a team', `<p>Use this when a table’s phone is not working. They go to the end of the line; use the arrows to move them.</p><div class="chips">${r.map(t => chip(t, 'dobuzz')).join('') || 'Every team has buzzed.'}</div>`); },
   dobuzz(e) { dlg.close(); const r = L().round || rid(); upd({ 'live/round': r, [`buzz/${r}/${e.id}`]: { t: store.ts, d: 'host' } }); },
+  ask() { newRound({ 'live/game': 'lyric', 'live/lmode': 'buzz', 'live/open': true, 'live/opened': true }); },
   lmode(e) { newRound({ 'live/lmode': e.id }); },
   upteam(e) { newRound({ 'live/game': 'lyric', 'live/turn': e.id }); },
   turn60() { timer('round', cfg().turnSecs, 'Table turn', { 'live/chal': null, 'live/view': 'game', ...(L().turn ? { [`turns/c/${L().turn}/${L().round}`]: true } : {}) }); }, chal30() { timer('round', cfg().chalSecs, 'Challenge', { 'live/chal': rid(), 'live/chalWon': null, 'live/view': 'game' }); },
@@ -122,11 +123,11 @@ const A = {
   all() { dlg.close(); simple = false; LS.set('pp.easyview', '0'); document.body.classList.remove('simple'); tab = 'game'; document.body.dataset.tab = tab; renderAll(); scrollTo(0, 0); },
   ezprev() { if (Date.now() - lastNav < 400) return; lastNav = Date.now(); (L().view === 'board' || L().view === 'join') && L().prev ? A.ezback() : step(-1); },
   forward() { if (Date.now() - lastNav < 400) return; lastNav = Date.now(); const [a, id] = nextAct; if (a) A[a]({ id }); },
-  ezgame(e) { if (L().resume === e.id) return upd({ 'live/view': 'game', 'live/resume': null }); newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': 'turn' }); },
+  ezgame(e) { if (L().resume === e.id) return upd({ 'live/view': 'game', 'live/resume': null }); newRound({ 'live/game': e.id, 'live/word': null, 'live/wid': null, 'live/lmode': cfg().g1 }); },
   ezwin() { const R = ranking(scores(S.ledger, S.teams).total, S.teams); if (!R.length) return; if (!R[0].score) return say('Nobody has points yet.'); R.filter(t => t.rank === 1).length > 1 ? winDlg('total') : A.announce({ id: 'total' }); },
   ezscores() { upd({ 'live/open': false, 'live/view': 'board', 'live/prev': L().view === 'board' ? L().prev || 'slides' : L().view }); }, ezback() { upd({ 'live/view': L().prev === 'game' ? 'game' : 'slides', 'live/prev': null }); },
   setup() { dlg.close(); A.all(); A.tab({ id: 'setup' }); },
-  mteams() { document.body.classList.toggle('mteams'); easyPanel(); scrollTo(0, 0); },
+  go(e) { page = e.id; try { sessionStorage.setItem('pp.page', page); } catch {} showPage(); renderAll(); scrollTo(0, 0); },
   eztime() { modal('Countdown on the TV', `<p>Shows in the corner of the slides, for painting or refreshments.</p><div class="stack">${[5, 10, 15, 20].map(m => btn('ezact', m + ' minutes', '', m)).join('')}${btn('ezactnext', 'Until the next activity')}${L().timer?.kind === 'activity' ? btn('ezstop', 'Take the countdown off', 'danger') : ''}</div>`); }, ezact(e) { dlg.close(); A.act({ id: e.id }); }, ezactnext() { dlg.close(); A.actnext(); }, ezstop() { dlg.close(); A.stop(); },
   ezsec(e) { const s = slidesOn().find(x => x.sec === e.id); if (!s) return; if (L().view === 'game') return modal(`Leave the game and go to ${esc(e.id)}?`, `<p>Scores are saved.</p><div class="stack">${btn('ezslide', 'Yes, go to ' + esc(e.id), 'go', s.id)}${btn('x', 'Stay in the game')}</div>`); goSlide(s.id); },
   ezwords() { modal('Choose a word', `<div class="wb">${words().map(w => btn('showword', esc(w.w), w.used ? 'used' : '', w.id)).join('')}</div><p class="hint">Crossed-out words were already used.</p>`); },
@@ -212,6 +213,17 @@ function easyPanel() {
   else if (v === 'join' && l.prev) h = line(`${phones} of ${T.length} tables have joined.`) + big('ezback', 'Go back');
   else if (v === 'video') h = line(l.vid?.on === false ? 'The video is paused.' : 'Music videos are on the TV.') + big('vidoff', 'Back to the slides', 'The video pauses by itself') + `<div class="ezr" style="grid-template-columns:1fr 1fr">${btn('vidpause', l.vid?.on === false ? 'Play' : 'Pause')}${btn('vidnext', 'Skip')}${btn('viddown', '− Quieter')}${btn('vidup', '+ Louder')}</div><p class="cue">Video volume: ${l.vid?.vol ?? 100}%</p>` + more(btn('ytset', 'Use a different playlist')) + '<p class="cue">If the TV asks for a click, click the TV page once on the MacBook.</p>';
   else if (v === 'winner') h = line('The winner is on the TV!') + big('next', 'Next', nx ? esc(nx.title) : '');
+  else if (v === 'game' && g === 'lyric' && l.lmode === 'buzz') {
+    // Game 1 with everyone listening: read a card, first buzz answers, a miss goes to the next table in line.
+    const O = order(), wait = canceled(O), first = wait[0], won = Object.keys(l.res || {}).find(k => l.res[k] === 'yes'), ask = (t, cls) => big('ask', t, 'Turns on the buzzers. Then read the card.', '', cls);
+    if (won) h = line(`<b>${nm(won)}</b> got it! ${pts(c.right)}`) + ask('Next question');
+    else if (first && first.tie && !l.tieOk) h = line('Two tables buzzed at the same time. Who goes first?') + `<div class="chips ezc">${wait.filter((b, q) => b.tie && (!q || wait.slice(1, q + 1).every(x => x.tie))).map(b => chip({ id: b.id, ...team(b.id) }, 'tiefirst')).join('')}</div>`;
+    else if (first) h = line(`<b>${nm(first.id)}</b> ${O.length === wait.length ? 'buzzed first' : 'is next'}. Did they get it?`) + `<div class="yn">${btn('yes', `Right<small>${pts(c.right)}</small>`, 'good', first.id)}${btn('no', `Wrong<small>${[pts(minus('wrong')), wait[1] ? 'go to ' + nm(wait[1].id) : ''].filter(Boolean).join(', ') || 'no points'}</small>`, 'badb', first.id)}</div>` + more(btn('ask', 'Skip to the next question'));
+    else if (l.open) h = line(O.length ? 'They missed it. Anyone else can still buzz.' : 'Buzzers are on. Read the card to everybody.') + ask(O.length ? 'Next question' : 'Nobody knows it? Next question', 'plain');
+    else h = line('Game 1. Everybody listens. First to buzz answers.') + ask('Start the first question');
+    if (O.length) h += `<h3>Buzz order</h3><div class="ezq">${O.map((b, q) => `<span class="${l.res?.[b.id] || ''} ${first?.id === b.id && !won ? 'cur' : ''}" style="${teamStyle(team(b.id))}">${q + 1}. ${nm(b.id)}${l.res?.[b.id] === 'yes' ? ' ✓' : ''}</span>`).join('')}</div>`;
+    h += `<div class="ezw">${btn('manual', 'Buzz for a table')}${btn('next', 'End Game 1')}</div>`;
+  }
   else if (v === 'game' && g === 'lyric') {
     const up = l.turn && team(l.turn) ? l.turn : null, k = T.findIndex(t => t.id === up), n = nextTable() || T[0], even = T.length && turnsOf(T[0].id) > 0 && T.every(t => turnsOf(t.id) === turnsOf(T[0].id)), over = !l.chal && timeUp(0), run = l.timer && l.timer.kind === 'round', led = Object.values(S.ledger || {}).filter(e => !e.undone), tally = led.filter(e => e.r && e.r === l.round).reduce((x, e) => x + e.pts, 0), wonC = l.chal && l.chalWon === l.chal, onward = even ? big('endlyric', 'End Game 1', `Every table has had ${turnsOf(T[0].id)} ${turnsOf(T[0].id) === 1 ? 'turn' : 'turns'}`) + more(btn('upteam', `Play another round: ${esc(n?.name)}`, '', n?.id)) : big('upteam', `Next table: ${esc(n?.name)}`, '', n?.id);
     if (!up) h = line('Game 1. Call the first table up.') + big('upteam', `${esc(n?.name || '')} table is up`, '', n?.id);
@@ -242,7 +254,7 @@ function easyPanel() {
     const t = thenOf(s), lab = { practice: 'Start the practice round', lyric: 'Start Game 1', word: 'Start Game 2', winner: 'Announce the winner' }[t], again = t && l.resume === t, sub = { practice: 'Test every buzzer', lyric: 'Lyrically Correct', word: 'Gospel Word Buzz', winner: '' }[t];
     h = line(s ? `<b>${esc(s.title || 'Picture')}</b>${cueOf(s) ? `<span class="cue">${esc(cueOf(s))}</span>` : ''}${s.type === 'join' || s.type === 'steps' || s.type === 'note' && s.sec === 'Welcome' ? `<br>${phones} of ${T.length} tables have joined` : ''}` : 'Ready') + (v === 'board' && !lab ? line('Scores are showing.') : '');
     h += lab ? big(t === 'winner' ? 'ezwin' : 'ezgame', again ? 'Back to the game' : lab, again ? 'Picks up where you left off' : sub, t) + (nx ? more(btn('next', `Skip to: ${esc(nx.title)}`)) : '') : nx ? big('next', 'Next', esc(nx.title)) : line('That’s the last slide. Great job!');
-    if (v === 'slides' && LOOP.includes(s?.id) && LOOP.every(id => S.slides[id]?.on !== false && S.slides[id])) h += `<div class="ezr">${rotating() ? btn('still', '■ Keep this slide still', 'on') : btn('rotate', '⟳ Rotate the welcome slides')}</div>`;
+    if (v === 'slides' && loopOf(S.slides, s?.id).length > 1) h += `<div class="ezr">${rotating() ? btn('still', '■ Keep this slide still', 'on') : btn('rotate', `⟳ Rotate these ${loopOf(S.slides, s.id).length} slides`)}</div>`;
     if (s?.type !== 'worship') { const bg = !!(l.vid?.bg && cfg().yt), two = s?.type !== 'title'; h += `<div class="ezr" style="grid-template-columns:${two ? '1fr 1fr' : '1fr'}">${btn('video', '♪ Music videos')}${two ? btn('music', bg ? '■ Stop music' : '♪ Music only') : ''}</div>`; if (bg && two) h += `<div class="ezr" style="grid-template-columns:1fr 1fr 1fr">${btn('vidnext', 'Skip')}${btn('viddown', '− Quieter')}${btn('vidup', '+ Louder')}</div>`; }
   }
   if (l.timer?.kind === 'activity') h += timerBox();
@@ -251,8 +263,8 @@ function easyPanel() {
   const cu = secs.indexOf(at); paint('#track', secs.map((x, q) => `<button data-a="ezsec" data-id="${esc(x)}" class="${q === cu ? 'on' : q < cu ? 'past' : ''}">${esc(x)}</button>`).join('') + btn('setup', 'Setup', 'su'));
   if (paint.at !== at) { paint.at = at; const b = $('#track .on'), k = $('#track'); if (b) k.scrollLeft = b.offsetLeft - k.clientWidth / 2 + b.clientWidth / 2; }
   paint('#easy', h);
-  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, mt = document.body.classList.contains('mteams'), rq = Object.keys(S.requests || {}).length, bk = v === 'board' && l.prev;
-  paint('#mbar', btn('ezprev', ic('M15 5l-7 7 7 7') + 'Back') + btn(bk ? 'ezback' : 'ezscores', ic('M5 20v-7M12 20V4M19 20v-11') + (bk ? 'Hide scores' : 'Scores'), bk ? 'on' : '') + btn('mteams', ic('M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500') + (mt ? 'Close teams' : 'Teams' + (rq ? ` (${rq})` : '')), mt ? 'on' : '') + btn('undo', ic('M8 5L3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 010 11h-3') + (la ? la.batch ? 'Undo' : `Undo ${la.e.pts ? pts(la.e.pts) : '“No”'}` : 'Undo'), la ? '' : 'dim') + btn('ezfix', ic('M5 12h.01M12 12h.01M19 12h.01') + 'More'));
+  const ic = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`, rq = Object.keys(S.requests || {}).length, bk = v === 'board' && l.prev;
+  paint('#mbar', btn('go', ic('M4 11.500L12 4l8 7.500V20h-5.500v-5h-5v5H4z') + 'Home', '', 'home') + btn(bk ? 'ezback' : 'ezscores', ic('M5 20v-7M12 20V4M19 20v-11') + (bk ? 'Hide scores' : 'Scores'), bk ? 'on' : '') + (page === 'points' ? btn('go', ic('M7 4.500v15l12-7.500z') + 'Run', '', 'run') : btn('go', ic('M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 010 6.500M18 14.500c2.300.8 3.500 2.700 3.500 5.500') + 'Points' + (rq ? ` (${rq})` : ''), '', 'points')) + btn('undo', ic('M8 5L3.500 9.500 8 14M4 9.500h10a5.500 5.500 0 010 11h-3') + (la ? la.batch ? 'Undo' : `Undo ${la.e.pts ? pts(la.e.pts) : '“No”'}` : 'Undo'), la ? '' : 'dim') + btn('ezfix', ic('M5 12h.01M12 12h.01M19 12h.01') + 'More'));
 }
 
 /* ---------- form saves ---------- */
@@ -291,11 +303,21 @@ function insert(items, afterId) { const a = list(S.slides), i = a.findIndex(s =>
 
 /* ---------- screens ---------- */
 function shell() {
-  document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear();
-  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><div id="left"><section id="easy"></section><section id="pick"></section></div><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><button class="pvb" data-a="ezprev" aria-label="Go back"><div id="frame"><div id="mini"></div></div><span>◀ Back</span></button></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><button class="pvb nx" data-a="forward" aria-label="Go forward"><div id="frame2"><div id="mini2"></div></div><span>Next ▶</span></button></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="mbar" aria-label="Quick buttons"></nav><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
+  document.body.dataset.tab = tab; document.body.classList.toggle('simple', simple); built = true; panels.clear(); showPage();
+  app.innerHTML = `<header id="top"></header><nav id="track" aria-label="Parts of the evening"></nav><div id="alert"></div><div id="cols"><section id="home"></section><section id="music"></section><div id="left"><section id="easy"></section><section id="pick"></section></div><section id="show" data-t="show"><div id="pv"><div><h4>On the TV now</h4><button class="pvb" data-a="ezprev" aria-label="Go back"><div id="frame"><div id="mini"></div></div><span>◀ Back</span></button></div><div id="nxbox"><h4 id="nxl">Coming up next</h4><button class="pvb nx" data-a="forward" aria-label="Go forward"><div id="frame2"><div id="mini2"></div></div><span>Next ▶</span></button></div></div><div id="showb"></div></section><section id="game" data-t="game"></section><section id="teams" data-t="teams"></section><section id="setup" data-t="setup"></section></div><nav id="mbar" aria-label="Quick buttons"></nav><nav id="strip" aria-label="TV controls"></nav><nav id="tabs" aria-label="Sections"></nav>`;
   stage = new Stage($('#mini'), { mini: true }); stage2 = new Stage($('#mini2'), { mini: true });
 }
 const panels = new Map();
+// On a phone the host starts at a home screen with one big button for each job, so helpers can split the work. host.html?do=points opens a job directly.
+const PAGES = ['home', 'points', 'run', 'slides', 'music'];
+let page = new URLSearchParams(location.search).get('do') || (() => { try { return sessionStorage.getItem('pp.page'); } catch { return ''; } })(); if (!PAGES.includes(page)) page = 'home';
+const showPage = () => { document.body.dataset.page = page; };
+function homePanel() {
+  const go = (id, t, d, ic) => `<button class="hm h-${id}" data-a="go" data-id="${id}"><b>${ic}</b><span>${t}<small>${d}</small></span></button>`;
+  paint('#home', `<h2>What do you want to do?</h2>${go('points', 'Keep the points', 'Add or take away points for each table', '±')}${go('run', 'Run the show', 'One big button for what comes next, and the games', '▶')}${go('slides', 'Pick a slide', 'Tap a picture to put it on the TV', '▦')}${go('music', 'Music', 'Play, pause, skip and volume', '♪')}<p class="hint">More than one phone can help. Give each person one job.</p>`);
+  const l = L(), vid = l.view === 'video', bg = !!(l.vid?.bg && cfg().yt), any = vid || bg, ok = l.view !== 'game' && l.view !== 'winner';
+  paint('#music', `<h3>Music</h3><p class="ezl">${vid ? (l.vid?.on === false ? 'The video is paused.' : 'Music videos are on the TV.') : bg ? (l.vid?.on === false ? 'The music is paused.' : 'Music is playing with the slides.') : ok ? 'No music is playing.' : 'A game is on. Start music when it is over.'}</p><div class="ezr">${vid ? btn('vidoff', '■ Back to the slides', 'on') : ok ? btn('video', '♪ Show music videos', 'go') : ''}${!vid && ok ? btn('music', bg ? '■ Stop the music' : '♪ Play the sound only', bg ? 'on' : '') : ''}</div>${any ? `<div class="ezr" style="grid-template-columns:1fr 1fr">${btn('vidpause', l.vid?.on === false ? 'Play' : 'Pause')}${btn('vidnext', 'Skip')}${btn('viddown', '− Quieter')}${btn('vidup', '+ Louder')}</div><p class="cue ezh">Volume: ${l.vid?.vol ?? 100}%</p>` : ''}`);
+}
 const paint = (id, h) => { if (panels.get(id) === h) return; panels.set(id, h); const el = $(id), y = [...el.querySelectorAll('[data-keep]')].map(x => x.scrollTop); el.innerHTML = h; el.querySelectorAll('[data-keep]').forEach((x, i) => { x.scrollTop = y[i] || 0; }); };
 const btn = (a, l, c = '', id = '') => `<button class="${c}" data-a="${a}" data-id="${esc(id)}">${l}</button>`;
 // Music only stops by itself when a game, a game's title slide, the winner or worship comes up, and stays off until the host starts it again.
@@ -303,16 +325,17 @@ function musicGuard() { const l = L(); if (!l.vid?.bg) return; const t = S.slide
 function renderAll() {
   if (!built || !S.ready) return; musicGuard();
   stage.set({ ...S, buzz: { [L().round]: S.buzz || {} }, now });
-  nextPreview(); top(); easyPanel(); pickPanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
+  nextPreview(); top(); easyPanel(); pickPanel(); homePanel(); stripBar(); showPanel(); gamePanel(); teamPanel(); setupPanel();
 }
 // A picture of every slide. Tap one to put it on the TV. Each picture is only drawn once it scrolls into view, so phones stay quick.
-let thumbs = new Map(), eye = null, moving = false, dragId = null;
+let thumbs = new Map(), eye = null, moving = false, dragId = null; const unfolded = new Set();
 // Puts a slide where another visible slide is. It joins that slide's part of the evening.
 function moveSlide(id, to) {
   const all = list(S.slides), from = all.findIndex(x => x.id === id), at = all.findIndex(x => x.id === to); if (from < 0 || at < 0 || from === at) return;
   const sec = all[at].sec || '', [x] = all.splice(from, 1); all.splice(at, 0, x);
   upd({ ...Object.fromEntries(all.map((s, n) => [`slides/${s.id}/n`, n])), [`slides/${id}/sec`]: sec }); say(`Moved: ${x.title || 'slide'}`);
 }
+A.fold = e => { const x = e.id; if (unfolded.has(x)) unfolded.delete(x); else unfolded.add(x); pickPanel(); };
 A.movemode = () => { moving = !moving; pickPanel(); };
 A.mvl = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i - 1]) moveSlide(e.id, a[i - 1].id); };
 A.mvr = e => { const a = slidesOn(), i = a.findIndex(s => s.id === e.id); if (a[i + 1]) moveSlide(e.id, a[i + 1].id); };
@@ -322,14 +345,14 @@ document.addEventListener('drop', e => { const b = dragId && e.target.closest?.(
 document.addEventListener('dragend', () => { dragId = null; $$('#pick .drag,#pick .over').forEach(x => x.classList.remove('drag', 'over')); });
 function pickPanel() {
   const box = $('#pick'), off = !simple || L().view === 'game'; box.hidden = off; if (off) return;
-  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|') + moving, cur = L().view === 'slides' ? curSlide() : '';
+  const a = slidesOn(), sig = a.map(s => [s.id, s.sec, s.title, s.type].join('~')).join('|') + moving + [...unfolded] + (S.slides?.[navSlide()]?.sec || ''), here = S.slides?.[navSlide()]?.sec, cur = L().view === 'slides' ? curSlide() : '';
   if (box.dataset.sig !== sig || !box.firstChild) {
     eye?.disconnect(); thumbs = new Map(); box.dataset.sig = sig; const y = scrollY; let sec = null, open = false;
-    box.innerHTML = `<div class="pkh"><h3>${moving ? 'Move slides' : 'Pick a slide'}</h3>${btn('movemode', moving ? 'Done moving' : 'Move slides', moving ? 'go' : '')}</div><p class="hint">${moving ? 'Drag a picture to a new spot, or use the arrows.' : 'Tap a picture to put it on the TV.'}</p>` + a.map((s, i) => { let h = ''; if (s.sec !== sec) { h = `${open ? '</div>' : ''}<h4>${esc(sec = s.sec)}</h4><div class="pks">`; open = true; } return h + `<div class="pw" data-id="${esc(s.id)}" draggable="${moving}"><button class="pk" ${moving ? 'tabindex="-1"' : 'data-a="ezslide"'} data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>${moving ? `<div class="mv2">${btn('mvl', '◀', i ? '' : 'dim', s.id)}${btn('mvr', '▶', i < a.length - 1 ? '' : 'dim', s.id)}</div>` : ''}</div>`; }).join('') + (open ? '</div>' : ''); scrollTo(0, y);
+    box.innerHTML = `<div class="pkh"><h3>${moving ? 'Move slides' : 'Pick a slide'}</h3>${btn('movemode', moving ? 'Done moving' : 'Move slides', moving ? 'go' : '')}</div><p class="hint">${moving ? 'Drag a picture to a new spot, or use the arrows.' : 'Tap a picture to put it on the TV.'}</p>` + a.map((s, i) => { const show = moving || s.sec === here || unfolded.has(s.sec); let h = ''; if (s.sec !== sec) { sec = s.sec; h = `${open ? '</div>' : ''}${moving || sec === here ? `<h4>${esc(sec)}</h4>` : `<button class="fold" data-a="fold" data-id="${esc(sec)}" aria-expanded="${show}"><span>${esc(sec)}</span><small>${a.filter(x => x.sec === sec).length} ${show ? '▴' : '▾'}</small></button>`}<div class="pks">`; open = true; } return !show ? h : h + `<div class="pw" data-id="${esc(s.id)}" draggable="${moving}"><button class="pk" ${moving ? 'tabindex="-1"' : 'data-a="ezslide"'} data-id="${esc(s.id)}"><div class="pf"><div></div></div><span>${i + 1}. ${esc(s.title || TYPES[s.type])}</span></button>${moving ? `<div class="mv2">${btn('mvl', '◀', i ? '' : 'dim', s.id)}${btn('mvr', '▶', i < a.length - 1 ? '' : 'dim', s.id)}</div>` : ''}</div>`; }).join('') + (open ? '</div>' : ''); scrollTo(0, y);
     eye = new IntersectionObserver(es => { for (const e of es) if (e.isIntersecting) { eye.unobserve(e.target); const st = new Stage($('.pf>div', e.target), { mini: true }); clearInterval(st.iv); thumbs.set(e.target.dataset.id, st); drawThumb(e.target.dataset.id); } }, { rootMargin: '250px' });
     $$('.pk', box).forEach(b => eye.observe(b));
   }
-  $$('.pk', box).forEach(b => { const on = b.dataset.id === cur || (cur && rotating() && LOOP.includes(b.dataset.id)); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  $$('.pk', box).forEach(b => { const on = b.dataset.id === cur || (cur && rotating() && loopOf(S.slides, cur).includes(b.dataset.id)); b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
   for (const id of thumbs.keys()) drawThumb(id);
 }
 function drawThumb(id) { thumbs.get(id)?.set({ ...S, live: { view: 'slides', slide: id, round: 'pic', open: false }, buzz: {}, now }); }
@@ -338,6 +361,7 @@ function nextPreview() {
   const l = L(), a = slidesOn(), i = a.findIndex(s => s.id === navSlide()), s = a[i], nx = a[i + 1], T = activeTeams(S.teams), base = { round: 'next', open: false }; let v = nx && { ...base, view: 'slides', slide: nx.id }, t = 'Coming up next', act = nx ? ['next'] : [];
   if ((l.view === 'board' || l.view === 'join') && l.prev) { v = { ...l, view: l.prev }; act = ['ezback']; }
   else if (l.view === 'game' && l.game === 'word' && nextWord()) { v = { ...base, view: 'game', game: 'word', word: nextWord().w }; t = 'Next word'; act = ['word']; }
+  else if (l.view === 'game' && l.game === 'lyric' && l.lmode === 'buzz') { v = { ...base, view: 'game', game: 'lyric', lmode: 'buzz', open: true }; t = 'Next question'; act = ['ask']; }
   else if (l.view === 'game' && l.game === 'lyric' && T.length) { v = { ...base, view: 'game', game: 'lyric', turn: (nextTable() || T[0]).id }; t = 'Next table'; act = ['upteam', v.turn]; }
   else if (l.view === 'video') { v = { ...base, view: 'slides', slide: curSlide() }; t = 'Back to the slides'; act = ['vidoff']; }
   else if (l.view === 'slides' || l.view === 'board') {
@@ -403,7 +427,7 @@ function gamePanel() {
 }
 function teamPanel() {
   const R = ranking(scores(S.ledger, S.teams).total, S.teams), hid = list(S.teams).filter(t => t.on === false), T = activeTeams(S.teams), sc = Object.fromEntries(R.map(t => [t.id, t])), on = T.filter(t => S.presence?.[S.claims?.[t.id]?.uid]?.on).length, off = T.filter(t => t.buzz === false).length;
-  paint('#teams', `<h3>Teams and scores <small>${on} of ${T.length} phones connected</small></h3>${off ? btn('allon', `Turn all buzzers on (${off} off)`, 'wide') : ''}<div class="tl2">${T.map(t => { const c = S.claims?.[t.id], p = c && S.presence?.[c.uid]?.on, st = t.buzz === false ? ['off', 'Buzzer off'] : !c ? ['none', 'No phone yet'] : p ? ['on', 'Connected'] : ['lost', 'Phone lost']; return `<div class="tr" style="${teamStyle(t)}"><button class="who2" data-a="more" data-id="${esc(t.id)}"><i></i><span>${esc(t.name)}<small class="${st[0]}">${st[1]}</small></span></button><div class="stp"><button data-a="minus" data-id="${esc(t.id)}" aria-label="Take 1 point from ${esc(t.name)}">−1</button><b>${num(sc[t.id].score)}</b><button class="pl1" data-a="plus" data-id="${esc(t.id)}" aria-label="Give ${esc(t.name)} 1 point">+1</button></div></div>`; }).join('')}</div><div class="row">${btn('addteam', '+ Add a team', 'go')}${btn('undo', 'Undo last')}${btn('history', 'Score history')}${btn('winner', 'Announce winner…')}${btn('resetdlg', 'Reset scores…')}</div>${hid.length ? `<h3>Removed teams</h3><div class="chips">${hid.map(t => chip(t, 'more')).join('')}</div>` : ''}<p class="hint">Tap a team’s name to give a different number of points, rename it, change its color or replace its phone.</p>`);
+  paint('#teams', `<h3>Teams and scores <small>${on} of ${T.length} phones connected</small></h3><p class="pnote">In the games, tapping <b>Right</b> or <b>Yes</b> already adds the point. Use these buttons for extra points or to fix a score.</p>${off ? btn('allon', `Turn all buzzers on (${off} off)`, 'wide') : ''}<div class="tl2">${T.map(t => { const c = S.claims?.[t.id], p = c && S.presence?.[c.uid]?.on, st = t.buzz === false ? ['off', 'Buzzer off'] : !c ? ['none', 'No phone yet'] : p ? ['on', 'Connected'] : ['lost', 'Phone lost']; return `<div class="tr" style="${teamStyle(t)}"><button class="who2" data-a="more" data-id="${esc(t.id)}"><i></i><span>${esc(t.name)}<small class="${st[0]}">${st[1]}</small></span></button><div class="stp"><button data-a="minus" data-id="${esc(t.id)}" aria-label="Take 1 point from ${esc(t.name)}">−1</button><b>${num(sc[t.id].score)}</b><button class="pl1" data-a="plus" data-id="${esc(t.id)}" aria-label="Give ${esc(t.name)} 1 point">+1</button></div></div>`; }).join('')}</div><div class="row">${btn('addteam', '+ Add a team', 'go')}${btn('undo', 'Undo last')}${btn('history', 'Score history')}${btn('winner', 'Announce winner…')}${btn('resetdlg', 'Reset scores…')}</div>${hid.length ? `<h3>Removed teams</h3><div class="chips">${hid.map(t => chip(t, 'more')).join('')}</div>` : ''}<p class="hint">Tap a team’s name to give a different number of points, rename it, change its color or replace its phone.</p>`);
 }
 function setupPanel() {
   const q = p => baseURL() + p; let sec = null;
