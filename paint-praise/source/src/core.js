@@ -117,8 +117,9 @@ export const mmss = ms => { const s = Math.ceil(ms / 1000 - .02); return s >= 60
 // Groups of slides that can take turns on the TV until the host moves on or taps Keep still. Hidden slides are skipped.
 // nav is the slide that Next carries on from.
 export const LOOPS = [{ ids: ['s01', 'sw1', 's05', 's09'], nav: 'sw1' }, { ids: ['s14', 's15'], nav: 's15' }], LOOP_MS = 12000;
-export const loopOf = (slides, id) => (LOOPS.find(g => g.ids.includes(id))?.ids || []).filter(x => slides?.[x] && slides[x].on !== false);
-export const loopNav = (slides, id) => { const g = LOOPS.find(x => x.ids.includes(id)), a = loopOf(slides, id); return a.includes(g?.nav) ? g.nav : a[0]; };
+export const picks = slides => Object.keys(slides || {}).filter(k => slides[k] && slides[k].rot && slides[k].on !== false).sort((a, b) => (slides[a].n || 0) - (slides[b].n || 0));   // slides the host chose to rotate
+export const loopOf = (slides, id) => { const p = picks(slides); if (p.length > 1) return p.includes(id) ? p : []; return (LOOPS.find(g => g.ids.includes(id))?.ids || []).filter(x => slides?.[x] && slides[x].on !== false); };
+export const loopNav = (slides, id) => { const g = LOOPS.find(x => x.ids.includes(id)), a = loopOf(slides, id); if (picks(slides).length > 1) return a[a.length - 1] || id; return a.includes(g?.nav) ? g.nav : a[0]; };
 export const looping = (live, slides) => { const a = loopOf(slides, live?.slide); return !!live?.loop && a.length > 1 && a.includes(live.slide); };
 export function slideAt(live, slides, settings, now) {
   if (looping(live, slides)) { const a = loopOf(slides, live.slide); return a[(a.indexOf(live.slide) + Math.floor(Math.max(0, now - live.loop) / LOOP_MS)) % a.length]; }
