@@ -82,7 +82,7 @@ function video() {
   if (!a) { box.classList.add('off'); yt.askAt = 0; if (yt.ready && (state() === 1 || (state() === 3 && Date.now() - yt.clickAt > 6000))) yt.p.pauseVideo(); if (S.live?.view !== 'video') { yt.bad = 0; yt.failed = false; } return note(); }
   if (!yt.ready) { box.classList.add('off'); return note(); }
   if (yt.n !== n) { yt.n = n; if (a[0] === 'l') yt.p.nextVideo(); }
-  const top = S.live?.vid?.top || 0; if (yt.top !== top) { yt.top = top; try { sessionStorage.removeItem('pp.yt'); if (a[0] === 'l') yt.p.playVideoAt(0); else yt.p.seekTo(0); } catch {} }   // the host asked to start the playlist over
+  const top = S.live?.vid?.top || 0; if (yt.top !== top) { yt.top = top; try { sessionStorage.removeItem('pp.yt'); if (a[0] === 'l') { try { yt.p.setShuffle(false); } catch {} if (yt.p.loadPlaylist) yt.p.loadPlaylist({ listType: 'playlist', list: a.slice(2), index: 0, startSeconds: 0 }); else yt.p.playVideoAt(0); yt.loop = false; } else yt.p.seekTo(0); } catch {} }   // the host asked to start the playlist over
   box.classList.toggle('off', !w || yt.failed);   // music only keeps the picture hidden
   if (wantPlay()) { try { yt.p.setVolume(vol()); } catch {} if (!going() && !yt.failed) { yt.p.playVideo(); if (!yt.askAt) yt.askAt = Date.now(); } } else { yt.askAt = 0; if (going()) yt.p.pauseVideo(); }
   note();
